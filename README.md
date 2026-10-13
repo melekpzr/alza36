@@ -10,7 +10,7 @@ Modüler monolit (Spring Boot 3.5 + Spring Modulith), iş kuyrukları için Rabb
 ```
 com.hatirla
 ├── catalog        sorular ve konular: okuma (QuestionCatalog), durum geçişleri (QuestionLifecycle), üretim kilidi
-├── learning       günlük set, cevaplar, SM-2 aralıklı tekrar
+├── learning       konu seçimi, seviye testi, günlük set, cevaplar, SM-2 aralıklı tekrar
 │   ├── internal   (modül dışından erişilemez)
 │   └── web        REST API
 ├── tutoring       "Bana anlat": basit/derin anlatım, takip soruları, günlük kota
@@ -46,6 +46,13 @@ com.hatirla
 7. Kullanıcıya yalnızca `VERIFIED` sorular gider.
 
 `StaleDraftSweeper` saatte bir takılı kalmış taslakları yeniden kuyruğa koyar. 24 saati aşanları reddeder ki sürekli hata veren bir soru maliyet üretmesin.
+
+**Konu seçimi ve seviye testi**
+1. İlk açılışta konu seçimi gelir (`GET /api/fields`, `PUT /api/subscriptions`). Yeni seçilen konular "seviye testi bekliyor" durumunda başlar; soru stoğu azsa üretim hemen istenir.
+2. Seviye testi en fazla 10 soru: yer varsa her konuya bir kolay (2) ve bir zor (4), konu çoksa birer orta (3) soru (`PlacementPlan`).
+3. Her cevap bir kanıttır: d zorluğunda doğru → seviye ≥ d, yanlış → seviye < d. Kanıtlarla en az çelişen seviye seçilir (`PlacementScorer`). "Bilmiyorum" yanlış sayılır; tahmin seviyeyi bozmasın diye.
+4. Test cevapları normal cevap gibi kaydedilir: puanlama tek yerde kalır, görülen sorular tekrar planına girer.
+5. Sorusu olmayan konular varsayılan seviyeden (2) başlar. Konudan çıkılınca o konunun tekrarları da gelmez.
 
 **Bana anlat (tutoring)**
 1. Kullanıcı soruyu cevapladıktan sonra "Bana basitçe anlat"a basar. Cevaplanmamış soru için anlatım verilmez (409).
@@ -83,7 +90,7 @@ Gereksinimler: Java 21, Maven, Docker.
 docker compose up -d                                   # PostgreSQL + RabbitMQ
 cd backend
 mvn verify                                             # testler + modül sınırı kontrolü
-mvn spring-boot:run -Dspring-boot.run.profiles=dev     # örnek kullanıcı ve 8 soru ile
+mvn spring-boot:run -Dspring-boot.run.profiles=dev     # demo kullanıcı ve 8 mikroservis sorusu; ilk açılışta konu seçimi
 ```
 
 RabbitMQ paneli: http://localhost:15672 (guest / guest)
@@ -139,5 +146,6 @@ curl -s -H "X-User-Id: $U" -H "Content-Type: application/json" \
 | Açık uçlu cevapların AI ile puanlanması | Yok |
 | React PWA önyüz: soru çözme, açıklama, günün özeti | Hazır |
 | Service worker: push gösterme, bildirime tıklayınca uygulamayı açma | Hazır (backend gönderimi bekliyor) |
-| Konu seçimi ve seviye testi ekranı | Yok |
+| Konu seçimi ve seviye testi | Hazır (backend + önyüz + demo) |
+| İkinci alan: Çocuk Gelişimi (6 konu, soruları AI üretir) | Hazır |
 | Yayına alma (sunucu) | Yok |

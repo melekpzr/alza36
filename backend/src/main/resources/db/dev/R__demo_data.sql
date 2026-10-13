@@ -4,9 +4,7 @@ INSERT INTO app_user (id, email, display_name) VALUES
     ('00000000-0000-0000-0000-00000000aaaa', 'demo@hatirla.local', 'Demo')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO topic_subscription (user_id, topic_id, level)
-SELECT '00000000-0000-0000-0000-00000000aaaa', id, 2 FROM topic
-ON CONFLICT DO NOTHING;
+-- Demo kullanıcı hiçbir konuya abone başlamaz: uygulama ilk açılışta konu seçimi ve seviye testi gösterir.
 
 INSERT INTO question (id, topic_id, type, difficulty, prompt, options, correct_answer, explanation, status) VALUES
 ('00000000-0000-0000-0000-0000000d0001', '00000000-0000-0000-0000-000000000101', 'MULTIPLE_CHOICE', 1,

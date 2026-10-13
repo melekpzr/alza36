@@ -1,5 +1,7 @@
 import { ApiError } from './errors'
-import type { AnswerResult, Api, Conversation, DailySet, Explanation } from './types'
+import type {
+  AnswerResult, Api, Conversation, DailySet, Explanation, Field, PlacementQuiz, TopicLevel, TopicSubscription,
+} from './types'
 
 // GEÇİCİ: Google ile giriş gelene kadar dev profilindeki demo kullanıcı.
 const USER_ID = '00000000-0000-0000-0000-00000000aaaa'
@@ -22,8 +24,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
-const post = <T>(path: string, body?: unknown) =>
-  request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+const send = (method: 'POST' | 'PUT') => <T>(path: string, body?: unknown) =>
+  request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
+const post = send('POST')
+const put = send('PUT')
 
 export const httpApi: Api = {
   demo: false,
@@ -33,4 +37,9 @@ export const httpApi: Api = {
   explanation: (questionId, depth) => request<Explanation>(`/questions/${questionId}/explanations/${depth}`),
   conversation: (questionId) => request<Conversation>(`/questions/${questionId}/conversation`),
   ask: (questionId, message) => post<Conversation>(`/questions/${questionId}/conversation`, { message }),
+  fields: () => request<Field[]>('/fields'),
+  subscriptions: () => request<TopicSubscription[]>('/subscriptions'),
+  saveSubscriptions: (topicIds) => put<TopicSubscription[]>('/subscriptions', { topicIds }),
+  placement: () => request<PlacementQuiz>('/placement'),
+  submitPlacement: (answers) => post<TopicLevel[]>('/placement', { answers }),
 }

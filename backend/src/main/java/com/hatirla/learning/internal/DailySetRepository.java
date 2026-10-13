@@ -12,7 +12,11 @@ import java.util.UUID;
 @Repository
 public class DailySetRepository {
 
-    public record StoredSet(UUID id, LocalDate date, boolean completed, List<UUID> questionIds) {}
+    public record StoredSet(UUID id, LocalDate date, boolean completed, List<UUID> questionIds) {
+        public boolean isEmpty() {
+            return questionIds.isEmpty();
+        }
+    }
 
     private final JdbcClient jdbc;
 
@@ -50,6 +54,20 @@ public class DailySetRepository {
                     .update();
         }
         return Optional.of(setId);
+    }
+
+    /**
+     * Boş seti siler. Kullanıcı henüz konu seçmeden uygulamayı açtıysa o gün için boş bir set
+     * oluşmuştur; konu seçtikten sonra aynı gün yeniden doldurulabilsin.
+     */
+    public void deleteIfEmpty(UUID userId, LocalDate date) {
+        jdbc.sql("""
+                DELETE FROM daily_set ds
+                 WHERE ds.user_id = :u AND ds.set_date = :d
+                   AND NOT EXISTS (SELECT 1 FROM daily_set_item i WHERE i.daily_set_id = ds.id)
+                """)
+                .param("u", userId).param("d", date)
+                .update();
     }
 
     /** Setteki her soru o gün cevaplandıysa seti tamamlandı işaretler. */

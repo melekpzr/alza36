@@ -46,6 +46,52 @@ export interface Conversation {
   remainingToday: number
 }
 
+export interface Topic {
+  id: string
+  slug: string
+  name: string
+}
+
+export interface Field {
+  id: string
+  slug: string
+  name: string
+  topics: Topic[]
+}
+
+/** Seçili bir konu. placed false ise seviye testi bekliyor. */
+export interface TopicSubscription {
+  topicId: string
+  level: number
+  placed: boolean
+}
+
+export interface PlacementQuestion {
+  id: string
+  topicId: string
+  topicName: string
+  type: QuestionType
+  prompt: string
+  options: string[]
+}
+
+export interface PlacementQuiz {
+  questions: PlacementQuestion[]
+}
+
+export interface PlacementAnswer {
+  questionId: string
+  answer: string
+}
+
+/** Seviye testinin bir konu için sonucu. assessed false ise konuda henüz soru yoktu. */
+export interface TopicLevel {
+  topicId: string
+  topicName: string
+  level: number
+  assessed: boolean
+}
+
 export interface Api {
   /** true ise örnek veriyle, tarayıcı içinde çalışıyoruz. */
   readonly demo: boolean
@@ -55,4 +101,9 @@ export interface Api {
   explanation(questionId: string, depth: Depth): Promise<Explanation>
   conversation(questionId: string): Promise<Conversation>
   ask(questionId: string, message: string): Promise<Conversation>
+  fields(): Promise<Field[]>
+  subscriptions(): Promise<TopicSubscription[]>
+  saveSubscriptions(topicIds: string[]): Promise<TopicSubscription[]>
+  placement(): Promise<PlacementQuiz>
+  submitPlacement(answers: PlacementAnswer[]): Promise<TopicLevel[]>
 }

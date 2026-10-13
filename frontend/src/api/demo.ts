@@ -1,6 +1,8 @@
+import { DEMO_FIELDS, DEMO_INITIAL_TOPICS, DEMO_PLACEMENT_QUESTIONS } from './demoCatalog'
 import { DEMO_QUESTIONS, type DemoQuestion } from './demoQuestions'
 import { ApiError } from './errors'
-import type { AnswerResult, Api, ChatTurn, Conversation, DailySet } from './types'
+import { DEFAULT_LEVEL, placementLevel, type Evidence } from './placementLevel'
+import type { AnswerResult, Api, ChatTurn, Conversation, DailySet, TopicSubscription } from './types'
 
 // Demo modu: backend olmadan, tarayıcı içinde çalışır. Veriler sayfa açık kaldığı sürece
 // tutulur. Aralıklı tekrarın yalnızca ilk adımı gösterilir (her cevaptan sonra tekrar yarın).
@@ -12,6 +14,10 @@ const DEMO_REPLY =
 const answers = new Map<string, AnswerResult>()
 const threads = new Map<string, ChatTurn[]>()
 let followUpsUsed = 0
+let subscriptions: TopicSubscription[] = DEMO_INITIAL_TOPICS.map((topicId) => ({ topicId, level: 3, placed: true }))
+
+const topicName = (id: string) => DEMO_FIELDS.flatMap((f) => f.topics).find((t) => t.id === id)?.name ?? ''
+const unplacedTopics = () => subscriptions.filter((s) => !s.placed).map((s) => s.topicId)
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -36,6 +42,8 @@ function conversationOf(id: string): Conversation {
 }
 
 const sameAnswer = (a: string, b: string) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr')
+
+/** Demo'da günlük set sabittir; konu seçimi yalnızca seviye testini ve Konular ekranını etkiler. */
 
 export const demoApi: Api = {
   demo: true,
@@ -95,5 +103,58 @@ export const demoApi: Api = {
     const thread = threads.get(questionId) ?? []
     threads.set(questionId, [...thread, { role: 'USER', text: message }, { role: 'TUTOR', text: DEMO_REPLY }])
     return conversationOf(questionId)
+  },
+
+  async fields() {
+    await wait(150)
+    return DEMO_FIELDS
+  },
+
+  async subscriptions() {
+    await wait(100)
+    return subscriptions
+  },
+
+  async saveSubscriptions(topicIds) {
+    await wait(250)
+    subscriptions = topicIds.map(
+      (topicId) => subscriptions.find((s) => s.topicId === topicId) ?? { topicId, level: DEFAULT_LEVEL, placed: false },
+    )
+    return subscriptions
+  },
+
+  async placement() {
+    await wait(250)
+    const pending = unplacedTopics()
+    return {
+      questions: DEMO_PLACEMENT_QUESTIONS.filter((q) => pending.includes(q.topicId)).map(
+        ({ id, topicId, prompt, options }) => ({
+          id, topicId, topicName: topicName(topicId), prompt, options,
+          type: options.length === 2 ? 'TRUE_FALSE' as const : 'MULTIPLE_CHOICE' as const,
+        }),
+      ),
+    }
+  },
+
+  async submitPlacement(submitted) {
+    await wait(400)
+    const evidence = new Map<string, Evidence[]>()
+    for (const { questionId, answer } of submitted) {
+      const q = DEMO_PLACEMENT_QUESTIONS.find((x) => x.id === questionId)
+      if (!q) continue
+      evidence.set(q.topicId, [
+        ...(evidence.get(q.topicId) ?? []),
+        { difficulty: q.difficulty, correct: sameAnswer(answer, q.correctAnswer) },
+      ])
+    }
+    const results = unplacedTopics().map((topicId) => {
+      const topicEvidence = evidence.get(topicId) ?? []
+      return { topicId, topicName: topicName(topicId), level: placementLevel(topicEvidence), assessed: topicEvidence.length > 0 }
+    })
+    subscriptions = subscriptions.map((s) => {
+      const placed = results.find((r) => r.topicId === s.topicId)
+      return placed ? { ...s, level: placed.level, placed: true } : s
+    })
+    return results.sort((a, b) => a.topicName.localeCompare(b.topicName, 'tr'))
   },
 }

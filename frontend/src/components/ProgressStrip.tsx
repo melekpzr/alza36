@@ -1,21 +1,18 @@
-import type { QuestionView } from '../api'
+export type SegmentState = 'right' | 'wrong' | 'done' | 'current' | 'todo'
 
 interface Props {
-  questions: QuestionView[]
-  currentIndex: number | null
+  segments: SegmentState[]
+  /** Ekran okuyucu için özet, ör. "5 sorudan 2 tanesi cevaplandı" */
+  label: string
 }
 
-/** Her soru bir parça: doğru, yanlış, şimdiki ya da sırada. */
-export function ProgressStrip({ questions, currentIndex }: Props) {
-  const answered = questions.filter((q) => q.answered).length
+/** Her parça bir soru: doğru, yanlış, cevaplandı (sonuç gizli), şimdiki ya da sırada. */
+export function ProgressStrip({ segments, label }: Props) {
   return (
-    <ol className="progress" aria-label={`${questions.length} sorudan ${answered} tanesi cevaplandı`}>
-      {questions.map((q, i) => {
-        const state = q.answered
-          ? q.answered.correct ? 'right' : 'wrong'
-          : i === currentIndex ? 'current' : 'todo'
-        return <li key={q.id} data-state={state} />
-      })}
+    <ol className="progress" aria-label={label}>
+      {segments.map((state, i) => (
+        <li key={i} data-state={state} />
+      ))}
     </ol>
   )
 }

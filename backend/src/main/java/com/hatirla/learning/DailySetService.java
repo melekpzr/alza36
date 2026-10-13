@@ -9,7 +9,7 @@ import com.hatirla.learning.internal.DailySetRepository.StoredSet;
 import com.hatirla.learning.internal.QuestionSelection;
 import com.hatirla.learning.internal.ReviewRepository;
 import com.hatirla.learning.internal.ReviewRepository.DayAnswer;
-import org.springframework.context.ApplicationEventPublisher;
+import com.hatirla.learning.internal.StockMonitor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,16 +30,16 @@ public class DailySetService {
     private final ReviewRepository reviews;
     private final QuestionCatalog catalog;
     private final DailySetProperties properties;
-    private final ApplicationEventPublisher events;
+    private final StockMonitor stock;
 
     DailySetService(DailySetRepository sets, QuestionSelection selection, ReviewRepository reviews,
-                    QuestionCatalog catalog, DailySetProperties properties, ApplicationEventPublisher events) {
+                    QuestionCatalog catalog, DailySetProperties properties, StockMonitor stock) {
         this.sets = sets;
         this.selection = selection;
         this.reviews = reviews;
         this.catalog = catalog;
         this.properties = properties;
-        this.events = events;
+        this.stock = stock;
     }
 
     /**
@@ -48,11 +48,15 @@ public class DailySetService {
      */
     @Transactional
     public DailySet getOrCreate(UUID userId, LocalDate date) {
-        StoredSet stored = sets.find(userId, date).orElseGet(() -> create(userId, date));
+        StoredSet stored = sets.find(userId, date)
+                .filter(set -> !set.isEmpty())
+                .orElseGet(() -> create(userId, date));
         return toView(userId, stored);
     }
 
+    /** Boş bir set varsa (kullanıcı konu seçmeden önce açtıysa) onu da yeniden doldurur. */
     private StoredSet create(UUID userId, LocalDate date) {
+        sets.deleteIfEmpty(userId, date);
         int size = properties.size();
         List<UUID> chosen = DailySetComposer.compose(
                 selection.dueReviews(userId, date, size),
@@ -62,17 +66,11 @@ public class DailySetService {
 
         return sets.insert(userId, date, chosen)
                 .map(id -> {
-                    requestQuestionsWhereStockIsLow(userId);
+                    stock.requestWhereLow(userId);
                     return new StoredSet(id, date, false, chosen);
                 })
                 // Başka bir istek aynı anda oluşturdu; onunkini kullan
                 .orElseGet(() -> sets.find(userId, date).orElseThrow());
-    }
-
-    private void requestQuestionsWhereStockIsLow(UUID userId) {
-        selection.unseenStock(userId).stream()
-                .filter(stock -> stock.unseen() < properties.lowStockThreshold())
-                .forEach(stock -> events.publishEvent(new QuestionPoolLow(stock.topicId(), stock.unseen())));
     }
 
     private DailySet toView(UUID userId, StoredSet stored) {
