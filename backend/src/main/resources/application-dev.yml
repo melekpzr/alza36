@@ -1,0 +1,5 @@
+# Geliştirme profili: örnek kullanıcı ve sorular yüklenir.
+# Çalıştırma: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev

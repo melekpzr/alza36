@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: hatirla
+      POSTGRES_USER: hatirla
+      POSTGRES_PASSWORD: hatirla
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Yönetim paneli: http://localhost:15672 (guest/guest)
+
+volumes:
+  pgdata:

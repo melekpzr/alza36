@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: hatirla
+  datasource:
+    url: jdbc:postgresql://localhost:5432/hatirla
+    username: hatirla
+    password: hatirla
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        default-requeue-rejected: false   # Başarısız mesaj DLQ'ya düşsün, sonsuz döngüye girmesin
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+          multiplier: 2
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
+
+hatirla:
+  daily-set:
+    size: 5
+    new-question-ratio: 0.4   # Günlük setin %40'ı yeni soru, kalanı tekrar
+  notification:
+    cron: "0 */15 * * * *"    # 15 dakikada bir: bildirim saati gelen kullanıcıları bul
