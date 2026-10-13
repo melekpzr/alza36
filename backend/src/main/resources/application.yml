@@ -18,11 +18,23 @@ spring:
           max-attempts: 3
           initial-interval: 2s
           multiplier: 2
+  ai:
+    model:
+      chat: ${HATIRLA_CHAT_MODEL:none}   # 'anthropic' yapınca gerçek LLM devreye girer; 'none' iken üretim log'a yazar
+    chat:
+      client:
+        enabled: false                   # ChatClient'ı kendimiz kuruyoruz (generation.AiConfig)
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
   modulith:
     events:
       republish-outstanding-events-on-restart: true
 
 hatirla:
+  ai:
+    generation-model: claude-sonnet-5-5    # soruları yazan model
+    verification-model: claude-haiku-5-5   # soruları körlemesine çözen ikinci model (farklı model = farklı hatalar)
+    questions-per-batch: 10
   daily-set:
     size: 5
     new-question-ratio: 0.4   # Günlük setin %40'ı yeni soru, kalanı tekrar

@@ -1,6 +1,7 @@
 package com.hatirla.shared.messaging;
 
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Declarable;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
@@ -9,6 +10,9 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * İş kuyrukları. Her kuyruğun bir dead-letter kuyruğu (DLQ) var:
@@ -23,24 +27,28 @@ public class RabbitTopology {
 
     public static final String NOTIFICATION_SEND = "notification.send";
     public static final String QUESTION_GENERATE = "question.generate";
+    public static final String QUESTION_VERIFY = "question.verify";
+
+    private static final String[] WORK_QUEUES = {NOTIFICATION_SEND, QUESTION_GENERATE, QUESTION_VERIFY};
 
     @Bean
     Declarables jobTopology() {
         DirectExchange jobs = new DirectExchange(JOBS_EXCHANGE);
         DirectExchange dlx = new DirectExchange(DEAD_LETTER_EXCHANGE);
 
-        Queue notification = workQueue(NOTIFICATION_SEND);
-        Queue notificationDlq = QueueBuilder.durable(NOTIFICATION_SEND + ".dlq").build();
-        Queue generate = workQueue(QUESTION_GENERATE);
-        Queue generateDlq = QueueBuilder.durable(QUESTION_GENERATE + ".dlq").build();
-
-        return new Declarables(
-                jobs, dlx,
-                notification, notificationDlq, generate, generateDlq,
-                BindingBuilder.bind(notification).to(jobs).with(NOTIFICATION_SEND),
-                BindingBuilder.bind(generate).to(jobs).with(QUESTION_GENERATE),
-                BindingBuilder.bind(notificationDlq).to(dlx).with(NOTIFICATION_SEND),
-                BindingBuilder.bind(generateDlq).to(dlx).with(QUESTION_GENERATE));
+        List<Declarable> declarables = new ArrayList<>(List.of(jobs, dlx));
+        for (String name : WORK_QUEUES) {
+            Queue queue = QueueBuilder.durable(name)
+                    .deadLetterExchange(DEAD_LETTER_EXCHANGE)
+                    .deadLetterRoutingKey(name)
+                    .build();
+            Queue dlq = QueueBuilder.durable(name + ".dlq").build();
+            declarables.add(queue);
+            declarables.add(dlq);
+            declarables.add(BindingBuilder.bind(queue).to(jobs).with(name));
+            declarables.add(BindingBuilder.bind(dlq).to(dlx).with(name));
+        }
+        return new Declarables(declarables);
     }
 
     /** Mesajlar JSON olarak taşınır; panelde okunabilir olur. */
@@ -49,10 +57,4 @@ public class RabbitTopology {
         return new Jackson2JsonMessageConverter();
     }
 
-    private static Queue workQueue(String name) {
-        return QueueBuilder.durable(name)
-                .deadLetterExchange(DEAD_LETTER_EXCHANGE)
-                .deadLetterRoutingKey(name)
-                .build();
-    }
 }
