@@ -2,11 +2,13 @@ package com.hatirla.generation;
 
 import com.hatirla.catalog.QuestionCatalog;
 import com.hatirla.catalog.QuestionCatalog.TopicInfo;
+import com.hatirla.catalog.QuestionDraft;
+import com.hatirla.catalog.QuestionLifecycle;
+import com.hatirla.shared.messaging.JobPublisher;
 import com.hatirla.shared.messaging.RabbitTopology;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -29,39 +31,37 @@ class GenerationWorker {
 
     private final QuestionGenerator generator;
     private final QuestionCatalog catalog;
-    private final RabbitTemplate rabbit;
+    private final QuestionLifecycle lifecycle;
+    private final JobPublisher jobs;
     private final Random random = new SecureRandom();
 
-    GenerationWorker(QuestionGenerator generator, QuestionCatalog catalog, RabbitTemplate rabbit) {
+    GenerationWorker(QuestionGenerator generator, QuestionCatalog catalog, QuestionLifecycle lifecycle,
+                     JobPublisher jobs) {
         this.generator = generator;
         this.catalog = catalog;
-        this.rabbit = rabbit;
+        this.lifecycle = lifecycle;
+        this.jobs = jobs;
     }
 
     @RabbitListener(queues = RabbitTopology.QUESTION_GENERATE)
     void handle(GenerateQuestions job) {
-        TopicInfo topic = catalog.topicInfo(job.topicId())
-                .orElseThrow(() -> new IllegalArgumentException("Konu yok: " + job.topicId()));
-
-        List<GeneratedQuestion> generated = generator.generate(
+        TopicInfo topic = catalog.topicInfo(job.topicId());
+        List<QuestionDraft> generated = generator.generate(
                 topic, job.count(), catalog.recentPrompts(job.topicId(), AVOID_PROMPT_LIMIT));
 
-        int saved = 0;
-        for (GeneratedQuestion raw : generated) {
-            List<String> problems = QuestionValidator.problems(raw);
-            if (!problems.isEmpty()) {
-                log.warn("Yapısal kontrolden geçemeyen soru atlandı: {} | {}", problems,
-                        raw == null ? null : raw.prompt());
-                continue;
-            }
-            GeneratedQuestion q = QuestionValidator.normalize(raw, random);
-            UUID id = catalog.saveDraft(job.topicId(), q.type(), q.difficulty(), q.prompt(),
-                    q.options(), q.correctAnswer(), q.explanation());
-            rabbit.convertAndSend(RabbitTopology.JOBS_EXCHANGE, RabbitTopology.QUESTION_VERIFY,
-                    new VerifyQuestion(id));
-            saved++;
+        long queued = generated.stream().filter(draft -> saveForVerification(job.topicId(), draft)).count();
+        log.info("'{}': {} soru üretildi, {} taslak doğrulamaya gönderildi", topic.topicName(), generated.size(), queued);
+    }
+
+    /** Yapısal kontrolden geçen taslağı kaydeder ve doğrulama kuyruğuna bırakır. */
+    private boolean saveForVerification(UUID topicId, QuestionDraft draft) {
+        List<String> problems = QuestionValidator.problems(draft);
+        if (!problems.isEmpty()) {
+            log.warn("Yapısal kontrolden geçemeyen soru atlandı: {} | {}", problems, draft == null ? null : draft.prompt());
+            return false;
         }
-        log.info("'{}': {} soru üretildi, {} taslak doğrulamaya gönderildi",
-                topic.topicName(), generated.size(), saved);
+        UUID id = lifecycle.saveDraft(topicId, QuestionValidator.normalize(draft, random));
+        jobs.publish(RabbitTopology.QUESTION_VERIFY, new VerifyQuestion(id));
+        return true;
     }
 }

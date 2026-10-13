@@ -9,14 +9,25 @@ Modüler monolit (Spring Boot 3.5 + Spring Modulith), iş kuyrukları için Rabb
 
 ```
 com.hatirla
-├── catalog        alanlar, konular, soru havuzu
+├── catalog        sorular ve konular: okuma (QuestionCatalog), durum geçişleri (QuestionLifecycle), üretim kilidi
 ├── learning       günlük set, cevaplar, SM-2 aralıklı tekrar
 │   ├── internal   (modül dışından erişilemez)
 │   └── web        REST API
+├── tutoring       "Bana anlat": basit/derin anlatım, takip soruları, günlük kota
 ├── generation     AI soru üretimi ve doğrulama ── RabbitMQ: question.generate, question.verify
 ├── notification   sabah bildirimleri ── RabbitMQ: notification.send
-└── shared         RabbitMQ topolojisi (exchange, kuyruklar, DLQ)
+├── user           kullanıcının saat dilimine göre "bugün"
+└── shared         (açık modül) iş kuyruğu, web ortakları, hata tipleri, AI istemcisi
 ```
+
+### Kod kuralları
+
+- **Tek sorumluluk:** Okuma ile durum değiştirme ayrı sınıflarda (ör. `QuestionCatalog` / `QuestionLifecycle`). Repository'ler tablo grubuna göre bölünmüş.
+- **Bağımlılıkları tersine çevir:** Modüller RabbitMQ'yu değil `JobPublisher`'ı, Anthropic'i değil Spring AI `ChatModel`'i bilir. AI'a bağlı parçalar arayüz arkasında (`QuestionGenerator`, `QuestionVerifier`, `Tutor`). AI kapalıyken yerine "boş nesne" uygulaması kurulur.
+- **Tek yerde:** Cevap karşılaştırma `AnswerText`, kullanıcı kimliği `CurrentUser`, "bugün" `UserCalendar`, LLM ayarları `ModelSettings`, HTTP hata eşlemesi `ApiExceptionHandler`.
+- **Hatalar:** Servisler anlamlı istisna fırlatır (`NotFoundException`, `ConflictException`, `LimitExceededException`, `FeatureUnavailableException`). Controller'lar hata yakalamaz; cevap ProblemDetail biçimindedir, kullanıcı metni `detail` alanındadır.
+- **İdempotent işler:** Kuyruk mesajları ve cevaplar tekrar gelebilir. Durum geçişleri eski durumu şart koşar, aynı gün aynı soruya ikinci cevap veritabanı kısıtıyla engellenir.
+- **Saf mantık Spring'siz:** SM-2, set karıştırma, yapısal kontrol, körlemesine karşılaştırma, kota ve prompt metinleri düz Java'dır ve birim testlidir.
 
 ### Akışlar
 
@@ -36,6 +47,12 @@ com.hatirla
 
 `StaleDraftSweeper` saatte bir takılı kalmış taslakları yeniden kuyruğa koyar. 24 saati aşanları reddeder ki sürekli hata veren bir soru maliyet üretmesin.
 
+**Bana anlat (tutoring)**
+1. Kullanıcı soruyu cevapladıktan sonra "Bana basitçe anlat"a basar. Cevaplanmamış soru için anlatım verilmez (409).
+2. Anlatım (soru, derinlik, kullanıcının cevabı) anahtarıyla önbellekte aranır; yoksa LLM yazar ve kaydedilir. Yanlış cevap verenlere seçtikleri şıkkın neden cazip ama yanlış olduğu da anlatılır.
+3. "Daha derinine in": gerçek sistem örneği, kısa kod/akış, sık yapılan hata.
+4. Takip soruları kişiye özeldir, son 20 mesaj bağlam olarak gider. Günlük hak varsayılan 15 (`hatirla.tutoring.daily-follow-ups`). LLM cevabı gelmezse hak harcanmaz.
+
 Her kuyrukta 3 yeniden deneme var. Sonra mesaj `<kuyruk>.dlq` içine düşer.
 
 ### Aralıklı tekrar (SM-2)
@@ -52,7 +69,7 @@ cd frontend
 npm install
 npm run dev         # gerçek backend ile: /api istekleri localhost:8080'e yönlenir
 npm run dev:demo    # backend olmadan, örnek sorularla
-npm test            # tarih yardımcılarının testleri
+npm test            # birim testleri
 npm run build:demo  # tek dosyalık demo: dist-demo/index.html
 ```
 
@@ -118,7 +135,7 @@ curl -s -H "X-User-Id: $U" -H "Content-Type: application/json" \
 | Yapısal kontrol + körlemesine AI doğrulama | Hazır. Saf Java kısmı test edildi |
 | Web Push gönderimi | Yer tutucu (log yazar) |
 | Google ile giriş | Yok. Geçici olarak `X-User-Id` başlığı |
-| "Anlat" butonu (basit anlatım + takip sorusu) | Yok |
+| "Bana anlat": basit/derin anlatım, takip soruları, kota | Hazır (backend + önyüz + demo) |
 | Açık uçlu cevapların AI ile puanlanması | Yok |
 | React PWA önyüz: soru çözme, açıklama, günün özeti | Hazır |
 | Service worker: push gösterme, bildirime tıklayınca uygulamayı açma | Hazır (backend gönderimi bekliyor) |

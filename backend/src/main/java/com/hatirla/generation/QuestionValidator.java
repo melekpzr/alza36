@@ -1,8 +1,11 @@
 package com.hatirla.generation;
 
+import com.hatirla.catalog.AnswerText;
+import com.hatirla.catalog.QuestionDraft;
 import com.hatirla.catalog.QuestionType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +22,7 @@ public final class QuestionValidator {
     private QuestionValidator() {}
 
     /** Sorunları döner; boşsa soru geçerlidir. */
-    public static List<String> problems(GeneratedQuestion q) {
+    public static List<String> problems(QuestionDraft q) {
         List<String> problems = new ArrayList<>();
         if (q == null) {
             return List.of("soru boş");
@@ -47,7 +50,7 @@ public final class QuestionValidator {
             if (options.stream().anyMatch(QuestionValidator::isBlank)) {
                 problems.add("boş şık var");
             }
-            if (new HashSet<>(options.stream().map(Answers::normalize).toList()).size() != options.size()) {
+            if (new HashSet<>(options.stream().map(AnswerText::normalize).toList()).size() != options.size()) {
                 problems.add("aynı şık birden fazla kez geçiyor");
             }
         }
@@ -68,18 +71,18 @@ public final class QuestionValidator {
      *   <li>Çoktan seçmeli şıkları karıştırır: LLM'ler doğru cevabı belli konumlara koymaya meyillidir</li>
      * </ul>
      */
-    public static GeneratedQuestion normalize(GeneratedQuestion q, Random random) {
+    public static QuestionDraft normalize(QuestionDraft q, Random random) {
         String correct = matchOption(q.options(), q.correctAnswer()).orElseThrow();
         List<String> options;
         if (q.type() == QuestionType.TRUE_FALSE) {
             options = TRUE_FALSE_OPTIONS;
-            correct = Answers.normalize(correct).equals(Answers.normalize("Doğru")) ? "Doğru" : "Yanlış";
+            correct = AnswerText.same(correct, TRUE_FALSE_OPTIONS.get(0)) ? TRUE_FALSE_OPTIONS.get(0) : TRUE_FALSE_OPTIONS.get(1);
         } else {
-            options = new ArrayList<>(q.options().stream().map(String::trim).toList());
-            java.util.Collections.shuffle(options, random);
-            options = List.copyOf(options);
+            List<String> shuffled = new ArrayList<>(q.options().stream().map(String::trim).toList());
+            Collections.shuffle(shuffled, random);
+            options = List.copyOf(shuffled);
         }
-        return new GeneratedQuestion(q.type(), q.difficulty(), q.prompt().trim(), options,
+        return new QuestionDraft(q.type(), q.difficulty(), q.prompt().trim(), options,
                 correct.trim(), q.explanation().trim());
     }
 
@@ -87,8 +90,7 @@ public final class QuestionValidator {
         if (options == null || answer == null) {
             return Optional.empty();
         }
-        String target = Answers.normalize(answer);
-        return options.stream().filter(o -> Answers.normalize(o).equals(target)).findFirst();
+        return options.stream().filter(o -> AnswerText.same(o, answer)).findFirst();
     }
 
     private static boolean isBlank(String s) {

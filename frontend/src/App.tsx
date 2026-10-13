@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type AnswerResult, type DailySet } from './api'
+import { api, messageOf, type AnswerResult, type DailySet } from './api'
 import { formatDayHeading } from './dates'
 import { ProgressStrip } from './components/ProgressStrip'
 import { QuestionCard } from './components/QuestionCard'
@@ -23,7 +23,7 @@ export function App() {
       setIndex(firstOpen === -1 ? set.questions.length : firstOpen)
       setLoad({ status: 'ready', set })
     } catch (e) {
-      setLoad({ status: 'error', message: e instanceof Error ? e.message : 'Sorular yüklenemedi.' })
+      setLoad({ status: 'error', message: messageOf(e, 'Sorular yüklenemedi.') })
     }
   }, [])
 
@@ -31,7 +31,7 @@ export function App() {
     void fetchSet()
   }, [fetchSet])
 
-  function recordAnswer(questionId: string, result: AnswerResult & { givenAnswer: string }) {
+  function recordAnswer(questionId: string, result: AnswerResult) {
     setLoad((prev) => {
       if (prev.status !== 'ready') return prev
       const questions = prev.set.questions.map((q) => (q.id === questionId ? { ...q, answered: result } : q))
@@ -90,8 +90,7 @@ export function App() {
           <QuestionCard
             key={load.set.questions[index].id}
             question={load.set.questions[index]}
-            index={index}
-            total={load.set.questions.length}
+            position={{ index, total: load.set.questions.length }}
             today={load.set.date}
             isLast={index === load.set.questions.length - 1}
             onAnswered={(r) => recordAnswer(load.set.questions[index].id, r)}

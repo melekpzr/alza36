@@ -1,7 +1,7 @@
 package com.hatirla.generation;
 
-import com.hatirla.catalog.Question;
 import com.hatirla.catalog.QuestionCatalog;
+import com.hatirla.catalog.QuestionLifecycle;
 import com.hatirla.shared.messaging.RabbitTopology;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,27 +15,27 @@ class VerificationWorker {
     private static final Logger log = LoggerFactory.getLogger(VerificationWorker.class);
 
     private final QuestionCatalog catalog;
+    private final QuestionLifecycle lifecycle;
     private final QuestionVerifier verifier;
 
-    VerificationWorker(QuestionCatalog catalog, QuestionVerifier verifier) {
+    VerificationWorker(QuestionCatalog catalog, QuestionLifecycle lifecycle, QuestionVerifier verifier) {
         this.catalog = catalog;
+        this.lifecycle = lifecycle;
         this.verifier = verifier;
     }
 
     @RabbitListener(queues = RabbitTopology.QUESTION_VERIFY)
     void handle(VerifyQuestion job) {
-        Question question = catalog.findDraft(job.questionId()).orElse(null);
-        if (question == null) {
-            return; // Zaten doğrulanmış/reddedilmiş ya da silinmiş
-        }
-        Verdict verdict = verifier.verify(question);
-        switch (verdict.outcome()) {
-            case VERIFIED -> catalog.verify(question.id(), verdict.note());
-            case REJECTED -> {
-                catalog.reject(question.id(), verdict.note());
-                log.info("Soru reddedildi ({}): {}", verdict.note(), question.prompt());
+        catalog.findDraft(job.questionId()).ifPresent(question -> {
+            Verdict verdict = verifier.verify(question);
+            switch (verdict.outcome()) {
+                case VERIFIED -> lifecycle.verify(question.id(), verdict.note());
+                case REJECTED -> {
+                    lifecycle.reject(question.id(), verdict.note());
+                    log.info("Soru reddedildi ({}): {}", verdict.note(), question.prompt());
+                }
+                case SKIPPED -> { /* doğrulayıcı yok; taslak olarak bekler */ }
             }
-            case SKIPPED -> { /* doğrulayıcı yok; taslak olarak bekler */ }
-        }
+        });
     }
 }

@@ -1,13 +1,8 @@
-import type { AnswerResult, Api, DailySet } from './types'
+import { ApiError } from './errors'
+import type { AnswerResult, Api, Conversation, DailySet, Explanation } from './types'
 
 // GEÇİCİ: Google ile giriş gelene kadar dev profilindeki demo kullanıcı.
 const USER_ID = '00000000-0000-0000-0000-00000000aaaa'
-
-export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message)
-  }
-}
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response
@@ -20,16 +15,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(0, 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.')
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new ApiError(response.status, body.error ?? `Sunucu ${response.status} hatası verdi.`)
+    // Backend hataları ProblemDetail biçiminde döner; kullanıcıya gösterilecek metin "detail" alanında.
+    const problem = await response.json().catch(() => ({}))
+    throw new ApiError(response.status, problem.detail ?? `Sunucu ${response.status} hatası verdi.`)
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
+const post = <T>(path: string, body?: unknown) =>
+  request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
 export const httpApi: Api = {
   demo: false,
   dailySet: () => request<DailySet>('/daily-set'),
-  answer: (questionId, answer) =>
-    request<AnswerResult>('/answers', { method: 'POST', body: JSON.stringify({ questionId, answer }) }),
-  flag: (questionId) => request<void>(`/questions/${questionId}/flag`, { method: 'POST' }),
+  answer: (questionId, answer) => post<AnswerResult>('/answers', { questionId, answer }),
+  flag: (questionId) => post<void>(`/questions/${questionId}/flag`),
+  explanation: (questionId, depth) => request<Explanation>(`/questions/${questionId}/explanations/${depth}`),
+  conversation: (questionId) => request<Conversation>(`/questions/${questionId}/conversation`),
+  ask: (questionId, message) => post<Conversation>(`/questions/${questionId}/conversation`, { message }),
 }

@@ -2,71 +2,70 @@ package com.hatirla.learning;
 
 import com.hatirla.catalog.Question;
 import com.hatirla.catalog.QuestionCatalog;
-import com.hatirla.learning.internal.LearningRepository;
+import com.hatirla.learning.internal.DailySetRepository;
+import com.hatirla.learning.internal.ReviewRepository;
 import com.hatirla.learning.internal.ReviewState;
 import com.hatirla.learning.internal.Sm2Scheduler;
+import com.hatirla.shared.error.UnsupportedQuestionTypeException;
+import com.hatirla.user.UserCalendar;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 /** Cevabı değerlendirir, tekrar planını günceller, olay yayınlar. */
 @Service
 public class AnswerService {
 
-    /** Cevap sonrası istemciye dönen sonuç. */
-    public record AnswerResult(boolean correct, String correctAnswer, String explanation, LocalDate nextReview) {}
-
     private final QuestionCatalog catalog;
-    private final LearningRepository repository;
+    private final ReviewRepository reviews;
+    private final DailySetRepository sets;
     private final Sm2Scheduler scheduler;
+    private final UserCalendar calendar;
     private final ApplicationEventPublisher events;
 
-    AnswerService(QuestionCatalog catalog, LearningRepository repository,
-                  Sm2Scheduler scheduler, ApplicationEventPublisher events) {
+    AnswerService(QuestionCatalog catalog, ReviewRepository reviews, DailySetRepository sets,
+                  Sm2Scheduler scheduler, UserCalendar calendar, ApplicationEventPublisher events) {
         this.catalog = catalog;
-        this.repository = repository;
+        this.reviews = reviews;
+        this.sets = sets;
         this.scheduler = scheduler;
+        this.calendar = calendar;
         this.events = events;
     }
 
+    /**
+     * Aynı gün aynı soruya gelen ikinci cevap (çift tıklama, ağ tekrarı) yok sayılır ve
+     * ilk cevabın sonucu döner; tekrar planı yalnızca bir kez ilerler.
+     */
     @Transactional
-    public AnswerResult submit(UUID userId, UUID questionId, String givenAnswer, LocalDate today) {
-        Question question = catalog.find(questionId)
-                .orElseThrow(() -> new IllegalArgumentException("Soru bulunamadı: " + questionId));
-
+    public AnswerResult submit(UUID userId, UUID questionId, String givenAnswer) {
+        Question question = catalog.get(questionId);
         if (!question.type().isAutoGradable()) {
-            // TODO(sonraki adım): açık uçlu cevapları AI puanlayacak (RabbitMQ işi olarak)
-            throw new UnsupportedOperationException(question.type() + " tipi henüz desteklenmiyor");
+            throw new UnsupportedQuestionTypeException(question.type() + " tipindeki sorular henüz puanlanamıyor.");
         }
-
-        // Aynı soru bugün zaten cevaplandıysa (çift tıklama, ağ tekrarı) ilk sonucu döndür;
-        // tekrar planını ikinci kez ilerletme.
-        var previous = repository.todaysAnswers(userId, today, List.of(questionId)).get(questionId);
-        if (previous != null) {
-            return new AnswerResult(previous.correct(), question.correctAnswer(), question.explanation(),
-                    previous.nextReview());
-        }
-
-        boolean correct = normalize(givenAnswer).equals(normalize(question.correctAnswer()));
+        LocalDate today = calendar.today(userId);
+        boolean correct = question.isCorrect(givenAnswer);
         int quality = Sm2Scheduler.qualityFor(correct);
 
-        ReviewState current = repository.findReview(userId, questionId).orElse(ReviewState.fresh(today));
-        ReviewState next = scheduler.next(current, quality, today);
+        if (!reviews.insertAnswer(userId, questionId, today, givenAnswer, correct, quality)) {
+            return firstAnswerOfDay(userId, question, today);
+        }
 
-        repository.saveReview(userId, questionId, next);
-        repository.insertAnswer(userId, questionId, givenAnswer, correct, quality);
-        repository.markCompletedIfDone(userId, today);
+        ReviewState current = reviews.findState(userId, questionId).orElse(ReviewState.fresh(today));
+        ReviewState next = scheduler.next(current, quality, today);
+        reviews.saveState(userId, questionId, next);
+        sets.markCompletedIfDone(userId, today);
 
         events.publishEvent(new QuestionAnswered(userId, questionId, correct, quality, next.dueDate()));
-        return new AnswerResult(correct, question.correctAnswer(), question.explanation(), next.dueDate());
+        return AnswerResult.of(question, givenAnswer, correct, next.dueDate());
     }
 
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.forLanguageTag("tr"));
+    private AnswerResult firstAnswerOfDay(UUID userId, Question question, LocalDate today) {
+        var first = reviews.answersOn(userId, today, List.of(question.id())).get(question.id());
+        return AnswerResult.of(question, first.givenAnswer(), first.correct(), first.nextReview());
     }
 }

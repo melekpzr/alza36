@@ -4,7 +4,11 @@ import com.hatirla.catalog.Question;
 import com.hatirla.catalog.QuestionCatalog;
 import com.hatirla.learning.internal.DailySetComposer;
 import com.hatirla.learning.internal.DailySetProperties;
-import com.hatirla.learning.internal.LearningRepository;
+import com.hatirla.learning.internal.DailySetRepository;
+import com.hatirla.learning.internal.DailySetRepository.StoredSet;
+import com.hatirla.learning.internal.QuestionSelection;
+import com.hatirla.learning.internal.ReviewRepository;
+import com.hatirla.learning.internal.ReviewRepository.DayAnswer;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,22 +16,27 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** learning modülünün dışarıya açık API'si: günlük seti hazırlar. */
+/** learning modülünün dışarıya açık API'si: günlük seti hazırlar ve gösterir. */
 @Service
 public class DailySetService {
 
-    private final LearningRepository repository;
+    private final DailySetRepository sets;
+    private final QuestionSelection selection;
+    private final ReviewRepository reviews;
     private final QuestionCatalog catalog;
     private final DailySetProperties properties;
     private final ApplicationEventPublisher events;
 
-    DailySetService(LearningRepository repository, QuestionCatalog catalog,
-                    DailySetProperties properties, ApplicationEventPublisher events) {
-        this.repository = repository;
+    DailySetService(DailySetRepository sets, QuestionSelection selection, ReviewRepository reviews,
+                    QuestionCatalog catalog, DailySetProperties properties, ApplicationEventPublisher events) {
+        this.sets = sets;
+        this.selection = selection;
+        this.reviews = reviews;
         this.catalog = catalog;
         this.properties = properties;
         this.events = events;
@@ -35,52 +44,51 @@ public class DailySetService {
 
     /**
      * O günün setini döner; yoksa oluşturur. İdempotent: bildirim worker'ı ve
-     * kullanıcının uygulamayı açması aynı anda olsa bile tek set oluşur
-     * (daily_set üzerindeki UNIQUE kısıt sayesinde).
+     * kullanıcının uygulamayı açması aynı anda olsa bile tek set oluşur.
      */
     @Transactional
     public DailySet getOrCreate(UUID userId, LocalDate date) {
-        LearningRepository.StoredSet stored = repository.findSet(userId, date)
-                .orElseGet(() -> create(userId, date));
+        StoredSet stored = sets.find(userId, date).orElseGet(() -> create(userId, date));
         return toView(userId, stored);
     }
 
-    private LearningRepository.StoredSet create(UUID userId, LocalDate date) {
+    private StoredSet create(UUID userId, LocalDate date) {
         int size = properties.size();
-        List<UUID> due = repository.dueReviews(userId, date, size);
-        List<UUID> fresh = repository.newQuestions(userId, size);
-        List<UUID> chosen = DailySetComposer.compose(due, fresh, size, properties.newQuestionCount());
+        List<UUID> chosen = DailySetComposer.compose(
+                selection.dueReviews(userId, date, size),
+                selection.unseen(userId, size),
+                size,
+                properties.newQuestionCount());
 
-        return repository.insertSet(userId, date, chosen)
+        return sets.insert(userId, date, chosen)
                 .map(id -> {
-                    publishLowStock(userId);
-                    return new LearningRepository.StoredSet(id, date, false, chosen);
+                    requestQuestionsWhereStockIsLow(userId);
+                    return new StoredSet(id, date, false, chosen);
                 })
                 // Başka bir istek aynı anda oluşturdu; onunkini kullan
-                .orElseGet(() -> repository.findSet(userId, date).orElseThrow());
+                .orElseGet(() -> sets.find(userId, date).orElseThrow());
     }
 
-    private static DailySet.Answered answered(Question q, LearningRepository.TodaysAnswer a) {
-        return a == null ? null
-                : new DailySet.Answered(a.correct(), q.correctAnswer(), q.explanation(), a.nextReview(), a.givenAnswer());
-    }
-
-    private void publishLowStock(UUID userId) {
-        repository.unseenStock(userId).stream()
+    private void requestQuestionsWhereStockIsLow(UUID userId) {
+        selection.unseenStock(userId).stream()
                 .filter(stock -> stock.unseen() < properties.lowStockThreshold())
                 .forEach(stock -> events.publishEvent(new QuestionPoolLow(stock.topicId(), stock.unseen())));
     }
 
-    private DailySet toView(UUID userId, LearningRepository.StoredSet stored) {
-        Map<UUID, Question> byId = catalog.findAll(stored.questionIds()).stream()
+    private DailySet toView(UUID userId, StoredSet stored) {
+        Map<UUID, Question> questions = catalog.findAll(stored.questionIds()).stream()
                 .collect(Collectors.toMap(Question::id, Function.identity()));
-        Map<UUID, LearningRepository.TodaysAnswer> answers =
-                repository.todaysAnswers(userId, stored.date(), stored.questionIds());
+        Map<UUID, DayAnswer> answers = reviews.answersOn(userId, stored.date(), stored.questionIds());
+
         List<DailySet.QuestionView> views = stored.questionIds().stream()
-                .map(byId::get)
-                .filter(q -> q != null)
-                .map(q -> DailySet.QuestionView.of(q, answered(q, answers.get(q.id()))))
+                .map(questions::get)
+                .filter(Objects::nonNull) // set oluşturulduktan sonra kaldırılmış sorular
+                .map(q -> DailySet.QuestionView.of(q, resultOf(q, answers.get(q.id()))))
                 .toList();
         return new DailySet(stored.id(), stored.date(), stored.completed(), views);
+    }
+
+    private static AnswerResult resultOf(Question q, DayAnswer a) {
+        return a == null ? null : AnswerResult.of(q, a.givenAnswer(), a.correct(), a.nextReview());
     }
 }

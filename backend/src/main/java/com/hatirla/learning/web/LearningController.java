@@ -1,67 +1,45 @@
 package com.hatirla.learning.web;
 
-import com.hatirla.catalog.QuestionCatalog;
+import com.hatirla.learning.AnswerResult;
 import com.hatirla.learning.AnswerService;
 import com.hatirla.learning.DailySet;
 import com.hatirla.learning.DailySetService;
+import com.hatirla.shared.web.CurrentUser;
+import com.hatirla.user.UserCalendar;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Map;
 import java.util.UUID;
 
-/**
- * GEÇİCİ: Kullanıcı kimliği şimdilik X-User-Id başlığından alınıyor.
- * Google ile giriş eklendiğinde bu, doğrulanmış token'dan gelecek.
- */
 @RestController
 @RequestMapping("/api")
 class LearningController {
 
-    private static final ZoneId DEFAULT_ZONE = ZoneId.of("Europe/Istanbul");
+    record AnswerRequest(@NotNull UUID questionId, @NotBlank String answer) {}
 
     private final DailySetService dailySets;
     private final AnswerService answers;
-    private final QuestionCatalog catalog;
+    private final UserCalendar calendar;
 
-    LearningController(DailySetService dailySets, AnswerService answers, QuestionCatalog catalog) {
+    LearningController(DailySetService dailySets, AnswerService answers, UserCalendar calendar) {
         this.dailySets = dailySets;
         this.answers = answers;
-        this.catalog = catalog;
+        this.calendar = calendar;
     }
 
     @GetMapping("/daily-set")
-    DailySet today(@RequestHeader("X-User-Id") UUID userId) {
-        return dailySets.getOrCreate(userId, LocalDate.now(DEFAULT_ZONE));
+    DailySet today(CurrentUser user) {
+        return dailySets.getOrCreate(user.id(), calendar.today(user.id()));
     }
-
-    record AnswerRequest(@NotNull UUID questionId, @NotBlank String answer) {}
 
     @PostMapping("/answers")
-    AnswerService.AnswerResult answer(@RequestHeader("X-User-Id") UUID userId,
-                                      @Valid @RequestBody AnswerRequest request) {
-        return answers.submit(userId, request.questionId(), request.answer(), LocalDate.now(DEFAULT_ZONE));
-    }
-
-    @PostMapping("/questions/{id}/flag")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void flag(@PathVariable UUID id) {
-        catalog.flag(id);
-    }
-
-    @ExceptionHandler(UnsupportedOperationException.class)
-    ResponseEntity<Map<String, String>> unsupported(UnsupportedOperationException e) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of("error", e.getMessage()));
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity<Map<String, String>> notFound(IllegalArgumentException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+    AnswerResult answer(CurrentUser user, @Valid @RequestBody AnswerRequest request) {
+        return answers.submit(user.id(), request.questionId(), request.answer());
     }
 }

@@ -1,14 +1,13 @@
 package com.hatirla.generation;
 
 import com.hatirla.catalog.QuestionCatalog.TopicInfo;
+import com.hatirla.catalog.QuestionDraft;
 
 import java.util.List;
 
 /** Soru üretici sözleşmesi. Gerçek uygulama: {@link LlmQuestionGenerator}. */
-public interface QuestionGenerator {
+interface QuestionGenerator {
 
-    /**
-     * @param avoidPrompts konuda zaten var olan soru metinleri; tekrarlanmamalı
-     */
-    List<GeneratedQuestion> generate(TopicInfo topic, int count, List<String> avoidPrompts);
+    /** @param avoidPrompts konuda zaten var olan soru metinleri; tekrarlanmamalı */
+    List<QuestionDraft> generate(TopicInfo topic, int count, List<String> avoidPrompts);
 }

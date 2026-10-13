@@ -1,5 +1,7 @@
 package com.hatirla.generation;
 
+import com.hatirla.catalog.AnswerText;
+
 /**
  * "Körlemesine çözme" kuralı. Saf Java.
  *
@@ -19,7 +21,7 @@ public final class BlindCheck {
         if (blind.ambiguous()) {
             return Verdict.rejected("belirsiz: " + nullToEmpty(blind.issues()));
         }
-        if (!Answers.normalize(expectedAnswer).equals(Answers.normalize(blind.answer()))) {
+        if (!AnswerText.same(expectedAnswer, blind.answer())) {
             return Verdict.rejected("doğrulayıcı farklı cevap verdi: '" + blind.answer() + "'. "
                     + nullToEmpty(blind.issues()));
         }

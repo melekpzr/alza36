@@ -496,3 +496,137 @@ button {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- anlatım ("Bana anlat") ---------- */
+.secondary {
+  appearance: none;
+  align-self: flex-start;
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+.secondary:hover {
+  background: var(--card);
+}
+
+.primary.small {
+  min-height: 2.5rem;
+  padding: 0.55rem 1.2rem;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.tutor {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.tutor-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.tutor-block h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.tutor-block p,
+.chat-turns p {
+  margin: 0;
+  max-width: 62ch;
+  white-space: pre-line; /* AI'ın tek satır sonlarıyla yazdığı adım listeleri korunur */
+}
+
+.code {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+
+.chat-turns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.chat-turns li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.chat-turns li[data-role='USER'] {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+}
+
+.chat-who {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ask label {
+  font-weight: 600;
+}
+
+.ask textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.ask textarea:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 1px;
+}
+
+.ask-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}

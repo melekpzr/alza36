@@ -18,6 +18,9 @@ import java.util.List;
  * İş kuyrukları. Her kuyruğun bir dead-letter kuyruğu (DLQ) var:
  * application.yml'deki 3 yeniden denemeden sonra başarısız olan mesaj
  * kaybolmaz, "<kuyruk>.dlq" içine düşer ve yönetim panelinden incelenebilir.
+ *
+ * <p>Yeni bir iş tipi eklemek için: sabiti tanımla, {@code WORK_QUEUES}'a ekle,
+ * {@link JobPublisher#publish} ile gönder, {@code @RabbitListener} ile dinle.
  */
 @Configuration
 public class RabbitTopology {
@@ -56,5 +59,4 @@ public class RabbitTopology {
     MessageConverter jsonMessageConverter() {
         return new Jackson2JsonMessageConverter();
     }
-
 }

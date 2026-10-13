@@ -1,8 +1,8 @@
 package com.hatirla.generation;
 
 import com.hatirla.catalog.Question;
+import com.hatirla.shared.ai.ModelSettings;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.prompt.ChatOptions;
 
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -27,21 +27,17 @@ class LlmQuestionVerifier implements QuestionVerifier {
             """;
 
     private final ChatClient chat;
-    private final AiProperties properties;
+    private final ModelSettings settings;
 
-    LlmQuestionVerifier(ChatClient chat, AiProperties properties) {
+    LlmQuestionVerifier(ChatClient chat, ModelSettings settings) {
         this.chat = chat;
-        this.properties = properties;
+        this.settings = settings;
     }
 
     @Override
     public Verdict verify(Question question) {
         BlindAnswer blind = chat.prompt()
-                .options(ChatOptions.builder()
-                        .model(properties.verificationModel())
-                        .temperature(0.0)
-                        .maxTokens(1000)
-                        .build())
+                .options(settings.toOptions())
                 .system(SYSTEM_PROMPT)
                 .user(userPrompt(question))
                 .call()

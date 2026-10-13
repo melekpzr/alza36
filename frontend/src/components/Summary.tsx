@@ -1,5 +1,6 @@
 import type { QuestionView } from '../api'
 import { formatNextReview } from '../dates'
+import { TutorSection } from './TutorSection'
 
 interface Props {
   questions: QuestionView[]
@@ -39,6 +40,7 @@ export function Summary({ questions, today }: Props) {
                     <span className="marked">{a.correctAnswer}</span>
                   </p>
                   <p>{a.explanation}</p>
+                  <TutorSection questionId={q.id} />
                 </div>
               </details>
             </li>

@@ -1,8 +1,9 @@
 package com.hatirla.generation;
 
 import com.hatirla.catalog.QuestionCatalog.TopicInfo;
+import com.hatirla.catalog.QuestionDraft;
+import com.hatirla.shared.ai.ModelSettings;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.prompt.ChatOptions;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,21 +35,17 @@ class LlmQuestionGenerator implements QuestionGenerator {
             """;
 
     private final ChatClient chat;
-    private final AiProperties properties;
+    private final ModelSettings settings;
 
-    LlmQuestionGenerator(ChatClient chat, AiProperties properties) {
+    LlmQuestionGenerator(ChatClient chat, ModelSettings settings) {
         this.chat = chat;
-        this.properties = properties;
+        this.settings = settings;
     }
 
     @Override
-    public List<GeneratedQuestion> generate(TopicInfo topic, int count, List<String> avoidPrompts) {
+    public List<QuestionDraft> generate(TopicInfo topic, int count, List<String> avoidPrompts) {
         GeneratedBatch batch = chat.prompt()
-                .options(ChatOptions.builder()
-                        .model(properties.generationModel())
-                        .temperature(0.8)
-                        .maxTokens(8000)
-                        .build())
+                .options(settings.toOptions())
                 .system(SYSTEM_PROMPT)
                 .user(userPrompt(topic, count, avoidPrompts))
                 .call()

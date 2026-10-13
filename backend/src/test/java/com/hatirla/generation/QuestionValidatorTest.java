@@ -1,5 +1,6 @@
 package com.hatirla.generation;
 
+import com.hatirla.catalog.QuestionDraft;
 import com.hatirla.catalog.QuestionType;
 import org.junit.jupiter.api.Test;
 
@@ -10,8 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class QuestionValidatorTest {
 
-    static GeneratedQuestion mc(List<String> options, String correct) {
-        return new GeneratedQuestion(QuestionType.MULTIPLE_CHOICE, 2, "Soru?", options, correct, "Çünkü.");
+    static QuestionDraft mc(List<String> options, String correct) {
+        return new QuestionDraft(QuestionType.MULTIPLE_CHOICE, 2, "Soru?", options, correct, "Çünkü.");
     }
 
     @Test
@@ -35,7 +36,7 @@ class QuestionValidatorTest {
 
     @Test
     void rejectsUnsupportedTypeAndBadDifficulty() {
-        var q = new GeneratedQuestion(QuestionType.OPEN_ENDED, 9, "Soru?", List.of(), "x", "y");
+        var q = new QuestionDraft(QuestionType.OPEN_ENDED, 9, "Soru?", List.of(), "x", "y");
         assertThat(QuestionValidator.problems(q))
                 .anyMatch(p -> p.contains("tip"))
                 .anyMatch(p -> p.contains("zorluk"));
@@ -50,7 +51,7 @@ class QuestionValidatorTest {
 
     @Test
     void normalizeFixesTrueFalseOptionOrder() {
-        var q = new GeneratedQuestion(QuestionType.TRUE_FALSE, 1, "Soru?", List.of("YANLIŞ", "DOĞRU"), "doğru", "x");
+        var q = new QuestionDraft(QuestionType.TRUE_FALSE, 1, "Soru?", List.of("YANLIŞ", "DOĞRU"), "doğru", "x");
         assertThat(QuestionValidator.problems(q)).isEmpty();
         var n = QuestionValidator.normalize(q, new Random(1));
         assertThat(n.options()).containsExactly("Doğru", "Yanlış");
