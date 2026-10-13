@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -41,6 +42,14 @@ public class AnswerService {
         if (!question.type().isAutoGradable()) {
             // TODO(sonraki adım): açık uçlu cevapları AI puanlayacak (RabbitMQ işi olarak)
             throw new UnsupportedOperationException(question.type() + " tipi henüz desteklenmiyor");
+        }
+
+        // Aynı soru bugün zaten cevaplandıysa (çift tıklama, ağ tekrarı) ilk sonucu döndür;
+        // tekrar planını ikinci kez ilerletme.
+        var previous = repository.todaysAnswers(userId, today, List.of(questionId)).get(questionId);
+        if (previous != null) {
+            return new AnswerResult(previous.correct(), question.correctAnswer(), question.explanation(),
+                    previous.nextReview());
         }
 
         boolean correct = normalize(givenAnswer).equals(normalize(question.correctAnswer()));

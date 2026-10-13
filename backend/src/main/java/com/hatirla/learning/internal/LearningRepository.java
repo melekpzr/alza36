@@ -4,9 +4,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * learning modülünün veri erişimi.
@@ -137,6 +141,34 @@ public class LearningRepository {
     }
 
     // ---------- tekrar durumu ve cevaplar ----------
+
+    public record TodaysAnswer(UUID questionId, String givenAnswer, boolean correct, LocalDate nextReview) {}
+
+    /**
+     * Verilen sorulara {@code date} gününde verilmiş ilk cevaplar.
+     * Not: answered_at::date veritabanı saat dilimine göre hesaplanır; kullanıcı saat dilimine
+     * göre gün sınırı, Google girişiyle birlikte kullanıcı profili geldiğinde düzeltilecek.
+     */
+    public Map<UUID, TodaysAnswer> todaysAnswers(UUID userId, LocalDate date, Collection<UUID> questionIds) {
+        if (questionIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql("""
+                SELECT DISTINCT ON (a.question_id) a.question_id, a.given_answer, a.correct, r.due_date
+                  FROM answer a
+                  JOIN review_item r ON r.user_id = a.user_id AND r.question_id = a.question_id
+                 WHERE a.user_id = :u AND a.question_id IN (:ids) AND a.answered_at::date >= :d
+                 ORDER BY a.question_id, a.answered_at
+                """)
+                .param("u", userId).param("ids", questionIds).param("d", date)
+                .query((rs, n) -> new TodaysAnswer(
+                        rs.getObject("question_id", UUID.class),
+                        rs.getString("given_answer"),
+                        rs.getBoolean("correct"),
+                        rs.getObject("due_date", LocalDate.class)))
+                .list().stream()
+                .collect(Collectors.toMap(TodaysAnswer::questionId, Function.identity()));
+    }
 
     public Optional<ReviewState> findReview(UUID userId, UUID questionId) {
         return jdbc.sql("""

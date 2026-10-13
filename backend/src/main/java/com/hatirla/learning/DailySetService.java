@@ -42,7 +42,7 @@ public class DailySetService {
     public DailySet getOrCreate(UUID userId, LocalDate date) {
         LearningRepository.StoredSet stored = repository.findSet(userId, date)
                 .orElseGet(() -> create(userId, date));
-        return toView(stored);
+        return toView(userId, stored);
     }
 
     private LearningRepository.StoredSet create(UUID userId, LocalDate date) {
@@ -60,19 +60,26 @@ public class DailySetService {
                 .orElseGet(() -> repository.findSet(userId, date).orElseThrow());
     }
 
+    private static DailySet.Answered answered(Question q, LearningRepository.TodaysAnswer a) {
+        return a == null ? null
+                : new DailySet.Answered(a.correct(), q.correctAnswer(), q.explanation(), a.nextReview(), a.givenAnswer());
+    }
+
     private void publishLowStock(UUID userId) {
         repository.unseenStock(userId).stream()
                 .filter(stock -> stock.unseen() < properties.lowStockThreshold())
                 .forEach(stock -> events.publishEvent(new QuestionPoolLow(stock.topicId(), stock.unseen())));
     }
 
-    private DailySet toView(LearningRepository.StoredSet stored) {
+    private DailySet toView(UUID userId, LearningRepository.StoredSet stored) {
         Map<UUID, Question> byId = catalog.findAll(stored.questionIds()).stream()
                 .collect(Collectors.toMap(Question::id, Function.identity()));
+        Map<UUID, LearningRepository.TodaysAnswer> answers =
+                repository.todaysAnswers(userId, stored.date(), stored.questionIds());
         List<DailySet.QuestionView> views = stored.questionIds().stream()
                 .map(byId::get)
                 .filter(q -> q != null)
-                .map(DailySet.QuestionView::of)
+                .map(q -> DailySet.QuestionView.of(q, answered(q, answers.get(q.id()))))
                 .toList();
         return new DailySet(stored.id(), stored.date(), stored.completed(), views);
     }

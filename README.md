@@ -43,7 +43,22 @@ Her kuyrukta 3 yeniden deneme var. Sonra mesaj `<kuyruk>.dlq` içine düşer.
 Doğru cevaplarda aralıklar 1 → 6 → 15 → ... gün diye açılır. Yanlış cevapta soru ertesi gün geri gelir.
 Günlük set %40 yeni soru, %60 tekrar olacak şekilde karıştırılır. Bir taraf yetmezse diğeriyle doldurulur.
 
-## Çalıştırma
+## Önyüz (frontend/)
+
+React 18 + Vite + TypeScript, PWA olarak kurulur (ana ekrana eklenebilir, service worker push bildirimlerini karşılar).
+
+```bash
+cd frontend
+npm install
+npm run dev         # gerçek backend ile: /api istekleri localhost:8080'e yönlenir
+npm run dev:demo    # backend olmadan, örnek sorularla
+npm test            # tarih yardımcılarının testleri
+npm run build:demo  # tek dosyalık demo: dist-demo/index.html
+```
+
+`src/api/index.ts` hangi modda olduğuna göre gerçek API'yi (`http.ts`) ya da tarayıcı içi örneği (`demo.ts`) seçer.
+
+## Çalıştırma (backend)
 
 Gereksinimler: Java 21, Maven, Docker.
 
@@ -105,4 +120,7 @@ curl -s -H "X-User-Id: $U" -H "Content-Type: application/json" \
 | Google ile giriş | Yok. Geçici olarak `X-User-Id` başlığı |
 | "Anlat" butonu (basit anlatım + takip sorusu) | Yok |
 | Açık uçlu cevapların AI ile puanlanması | Yok |
-| React PWA önyüz | Yok |
+| React PWA önyüz: soru çözme, açıklama, günün özeti | Hazır |
+| Service worker: push gösterme, bildirime tıklayınca uygulamayı açma | Hazır (backend gönderimi bekliyor) |
+| Konu seçimi ve seviye testi ekranı | Yok |
+| Yayına alma (sunucu) | Yok |
