@@ -10,7 +10,7 @@ import java.util.UUID;
 @Repository
 class NotificationRepository {
 
-    record DueUser(UUID userId, LocalDate localDate) {}
+    record DueField(UUID userId, UUID fieldId, LocalDate localDate) {}
 
     private final JdbcClient jdbc;
 
@@ -19,23 +19,28 @@ class NotificationRepository {
     }
 
     /**
-     * Kendi saat diliminde bildirim saati son {@code windowMinutes} dakika içinde olan
-     * ve bugünün seti henüz tamamlanmamış kullanıcılar.
+     * Bildirimi açık olan ve kendi saat diliminde bu alanın bildirim saati son {@code windowMinutes}
+     * dakika içinde olan (kullanıcı, alan) çiftleri; o alanın bugünkü seti tamamlanmışsa hariç.
+     *
+     * <p>Not: learning modülünün field_subscription ve daily_set tablolarını okur. Monolitte
+     * pratik bir kısayol; notification ayrı servise çıkarsa learning'in API'sine taşınmalı.
      */
-    List<DueUser> usersToNotify(int windowMinutes) {
+    List<DueField> fieldsToNotify(int windowMinutes) {
         return jdbc.sql("""
-                SELECT u.id, (now() AT TIME ZONE u.time_zone)::date AS local_date
-                  FROM app_user u
-                 WHERE (now() AT TIME ZONE u.time_zone)::time >= u.notify_at
-                   AND (now() AT TIME ZONE u.time_zone)::time <  u.notify_at + make_interval(mins => :w)
+                SELECT fs.user_id, fs.field_id, (now() AT TIME ZONE u.time_zone)::date AS local_date
+                  FROM field_subscription fs
+                  JOIN app_user u ON u.id = fs.user_id
+                 WHERE fs.notifications_enabled
+                   AND (now() AT TIME ZONE u.time_zone)::time >= fs.notify_at
+                   AND (now() AT TIME ZONE u.time_zone)::time <  fs.notify_at + make_interval(mins => :w)
                    AND NOT EXISTS (
                        SELECT 1 FROM daily_set ds
-                        WHERE ds.user_id = u.id
+                        WHERE ds.user_id = fs.user_id AND ds.field_id = fs.field_id
                           AND ds.set_date = (now() AT TIME ZONE u.time_zone)::date
                           AND ds.completed)
                 """)
                 .param("w", windowMinutes)
-                .query((rs, n) -> new DueUser(rs.getObject("id", UUID.class),
+                .query((rs, n) -> new DueField(rs.getObject("user_id", UUID.class), rs.getObject("field_id", UUID.class),
                         rs.getObject("local_date", LocalDate.class)))
                 .list();
     }

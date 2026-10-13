@@ -8,8 +8,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Üretici: 15 dakikada bir bildirim saati gelen kullanıcıları bulur ve her biri için
- * kuyruğa bir iş bırakır. Asıl gönderimi worker'lar yapar; böylece 08:00'deki
+ * Üretici: 15 dakikada bir, bildirim saati gelen her (kullanıcı, alan) için kuyruğa bir iş
+ * bırakır. Her alanın kendi saati ve kendi bildirimi vardır. Asıl gönderimi worker'lar yapar; böylece 08:00'deki
  * binlerce gönderim tek bir thread'i kilitlemez ve worker sayısı artırılarak ölçeklenir.
  *
  * <p>Not: Birden fazla uygulama örneği çalışırsa bu iş her örnekte tetiklenir.
@@ -31,11 +31,11 @@ class NotificationScheduler {
 
     @Scheduled(cron = "${hatirla.notification.cron}")
     void enqueueDueNotifications() {
-        var users = repository.usersToNotify(WINDOW_MINUTES);
-        users.forEach(u -> jobs.publish(RabbitTopology.NOTIFICATION_SEND,
-                new SendDailyNotification(u.userId(), u.localDate())));
-        if (!users.isEmpty()) {
-            log.info("{} kullanıcı için bildirim kuyruğa eklendi", users.size());
+        var due = repository.fieldsToNotify(WINDOW_MINUTES);
+        due.forEach(d -> jobs.publish(RabbitTopology.NOTIFICATION_SEND,
+                new SendDailyNotification(d.userId(), d.fieldId(), d.localDate())));
+        if (!due.isEmpty()) {
+            log.info("{} alan bildirimi kuyruğa eklendi", due.size());
         }
     }
 }

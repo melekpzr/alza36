@@ -10,10 +10,11 @@ Modüler monolit (Spring Boot 3.5 + Spring Modulith), iş kuyrukları için Rabb
 ```
 com.hatirla
 ├── catalog        sorular ve konular: okuma (QuestionCatalog), durum geçişleri (QuestionLifecycle), üretim kilidi
-├── learning       konu seçimi, seviye testi, günlük set, cevaplar, SM-2 aralıklı tekrar
+├── learning       konu seçimi, seviye testi, alan başına günlük set ve ayarlar, cevaplar, SM-2
 │   ├── internal   (modül dışından erişilemez)
 │   └── web        REST API
 ├── tutoring       "Bana anlat": basit/derin anlatım, takip soruları, günlük kota
+├── curation       kullanıcının kendi alanını istemesi: AI değerlendirir, konu önerir
 ├── generation     AI soru üretimi ve doğrulama ── RabbitMQ: question.generate, question.verify
 ├── notification   sabah bildirimleri ── RabbitMQ: notification.send
 ├── user           kullanıcının saat dilimine göre "bugün"
@@ -31,10 +32,17 @@ com.hatirla
 
 ### Akışlar
 
-**Sabah bildirimi**
-1. `NotificationScheduler` 15 dakikada bir, kendi saat diliminde bildirim saati gelen kullanıcıları bulur.
-2. Her kullanıcı için `notification.send` kuyruğuna bir iş bırakır.
-3. `NotificationWorker` günün setini hazırlar (idempotent) ve push gönderir.
+**Alan başına sabah bildirimi**
+1. Her alanın kendi ayarı var (`field_subscription`): bildirim açık/kapalı, saat, günlük soru sayısı. Kullanıcı bir alandan en az bir konu seçince satır oluşur, son konuyu bırakınca silinir.
+2. `NotificationScheduler` 15 dakikada bir, kullanıcının saat diliminde bildirim saati gelen her (kullanıcı, alan) için `notification.send` kuyruğuna iş bırakır. O alanın bugünkü seti tamamlanmışsa göndermez.
+3. `NotificationWorker` alanın setini hazırlar ve push gönderir: başlık alanın adı, tıklanınca `#/alan/{id}` açılır. Her alanın etiketi ayrı, iki alanın bildirimi birbirini silmez.
+
+**Kendi alanını isteme (curation)**
+1. Kullanıcı bir alan yazar (`POST /api/field-proposals`). Günde 3 istek hakkı var.
+2. AI isteği değerlendirir: zararlı ya da eğitimle ilgisizse ret, katalogda varsa mevcut alan, değilse yeni alan ve 6-10 konu. İstek metni prompt'ta veri olarak çitlenir.
+3. `FieldDesignCheck` çıktıyı kurallarla denetler (ad uzunluğu, 4-12 farklı konu); AI "yeni" dese de aynı kısa adla bir alan varsa mevcut sayılır.
+4. Öneri sunucuda saklanır. Kabulde (`POST /api/field-proposals/{id}/accept`) kullanıcının gönderdiği metin değil saklanan öneri kullanılır; kullanıcı yalnızca önerideki konulardan seçebilir.
+5. Yeni alan herkesin kataloğuna girer, kullanıcı konulara abone olur, soru üretimi hemen başlar. Mevcut alan seçildiyse seviye testine yönlendirilir.
 
 **Soru havuzu azalınca (AI üretimi)**
 1. `DailySetService` set oluştururken bir konuda görülmemiş soru 10'un altındaysa `QuestionPoolLow` olayını yayınlar.
@@ -148,4 +156,6 @@ curl -s -H "X-User-Id: $U" -H "Content-Type: application/json" \
 | Service worker: push gösterme, bildirime tıklayınca uygulamayı açma | Hazır (backend gönderimi bekliyor) |
 | Konu seçimi ve seviye testi | Hazır (backend + önyüz + demo) |
 | İkinci alan: Çocuk Gelişimi (6 konu, soruları AI üretir) | Hazır |
+| Kullanıcının kendi alanını istemesi (AI ile) | Hazır. Demoda yalnızca "Kubernetes" örneği |
+| Alan başına günlük set, bildirim saati, açık/kapalı, soru sayısı | Hazır |
 | Yayına alma (sunucu) | Yok |

@@ -4,6 +4,7 @@ import { LevelMeter } from '../components/LevelMeter'
 import { Loadable } from '../components/Loadable'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import { useLoad } from '../hooks/useLoad'
+import { hrefOf } from '../hooks/useRoute'
 
 interface Props {
   /** İlk açılış: henüz hiç konu seçilmemiş. */
@@ -30,10 +31,26 @@ interface PickerProps extends Props {
   subscriptions: TopicSubscription[]
 }
 
+const matches = (text: string, query: string) => text.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr'))
+
+/** Aramaya uyan alanlar; konusu seçili alanlar önce. Alan adı uyuyorsa tüm konuları, değilse yalnızca uyan konular. */
+function visibleFields(fields: Field[], query: string, subscribed: Set<string>): Field[] {
+  const q = query.trim()
+  const filtered = fields
+    .map((f) => (!q || matches(f.name, q) ? f : { ...f, topics: f.topics.filter((t) => matches(t.name, q)) }))
+    .filter((f) => f.topics.length > 0)
+  const hasSelection = (f: Field) => f.topics.some((t) => subscribed.has(t.id))
+  return [...filtered.filter(hasSelection), ...filtered.filter((f) => !hasSelection(f))]
+}
+
 function TopicPicker({ fields, subscriptions, onboarding, onSaved }: PickerProps) {
   const [selected, setSelected] = useState(() => new Set(subscriptions.map((s) => s.topicId)))
+  const [query, setQuery] = useState('')
   const save = useAsyncAction(api.saveSubscriptions)
   const byTopic = new Map(subscriptions.map((s) => [s.topicId, s]))
+  // Sıralama ekran açıldığındaki seçime göre; işaretledikçe kartlar yer değiştirmesin
+  const [initiallySubscribed] = useState(() => new Set(subscriptions.map((s) => s.topicId)))
+  const shown = visibleFields(fields, query, initiallySubscribed)
 
   function toggle(topicId: string) {
     setSelected((prev) => {
@@ -58,11 +75,32 @@ function TopicPicker({ fields, subscriptions, onboarding, onSaved }: PickerProps
       <div className="screen-head">
         <h2 className="screen-title">{onboarding ? 'Neleri hatırlamak istiyorsun?' : 'Konular'}</h2>
         <p className="lead">
-          Seçtiğin konulardan her sabah birkaç soru gelir. Yeni seçtiğin konular için kısa bir seviye testi yaparız.
+          Seçtiğin konulardan her sabah birkaç soru gelir. Her alanın bildirimi ayrıdır. Yeni seçtiğin konular için kısa
+          bir seviye testi yaparız.
+        </p>
+        <label className="sr-only" htmlFor="topic-search">
+          Alan ya da konu ara
+        </label>
+        <input
+          id="topic-search"
+          type="search"
+          className="text-input"
+          placeholder="Alan ya da konu ara"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <p className="muted">
+          Aradığın alan yok mu? <a href={hrefOf({ name: 'newField' })}>Kendi alanını ekle</a>
         </p>
       </div>
 
-      {fields.map((field) => (
+      {shown.length === 0 && (
+        <p className="notice">
+          “{query.trim()}” için alan bulunamadı. <a href={hrefOf({ name: 'newField' })}>Bu alanı ekle</a>
+        </p>
+      )}
+
+      {shown.map((field) => (
         <fieldset key={field.id} className="field">
           <legend>{field.name}</legend>
           <div className="topics">

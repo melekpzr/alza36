@@ -1,5 +1,7 @@
 package com.hatirla.catalog;
 
+import com.hatirla.shared.error.NotFoundException;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -8,6 +10,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Alanlar ve konuları: kullanıcının seçebileceği her şey. */
@@ -16,9 +19,15 @@ public class TopicDirectory {
 
     public record Topic(UUID id, String slug, String name) {}
 
-    public record Field(UUID id, String slug, String name, List<Topic> topics) {}
+    public record Field(UUID id, String slug, String name, String description, List<Topic> topics) {}
 
-    private record Row(UUID fieldId, String fieldSlug, String fieldName, Topic topic) {}
+    /** Konuları olmadan alan bilgisi. */
+    public record FieldInfo(UUID id, String slug, String name, String description) {}
+
+    private record Row(FieldInfo field, Topic topic) {}
+
+    private static final RowMapper<FieldInfo> FIELD_INFO = (rs, n) -> new FieldInfo(
+            rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("name"), rs.getString("description"));
 
     private final JdbcClient jdbc;
 
@@ -29,25 +38,61 @@ public class TopicDirectory {
     /** Tüm alanlar, alan ve konu adına göre sıralı. */
     public List<Field> fields() {
         List<Row> rows = jdbc.sql("""
-                SELECT f.id AS field_id, f.slug AS field_slug, f.name AS field_name,
+                SELECT f.id AS field_id, f.slug AS field_slug, f.name AS field_name, f.description,
                        t.id AS topic_id, t.slug AS topic_slug, t.name AS topic_name
                   FROM field f JOIN topic t ON t.field_id = f.id
                  ORDER BY f.name, t.name
                 """)
                 .query((rs, n) -> new Row(
-                        rs.getObject("field_id", UUID.class), rs.getString("field_slug"), rs.getString("field_name"),
+                        new FieldInfo(rs.getObject("field_id", UUID.class), rs.getString("field_slug"),
+                                rs.getString("field_name"), rs.getString("description")),
                         new Topic(rs.getObject("topic_id", UUID.class), rs.getString("topic_slug"), rs.getString("topic_name"))))
                 .list();
 
-        Map<UUID, Field> fields = new LinkedHashMap<>();
+        Map<FieldInfo, List<Topic>> byField = new LinkedHashMap<>();
         for (Row row : rows) {
-            fields.computeIfAbsent(row.fieldId(),
-                            id -> new Field(id, row.fieldSlug(), row.fieldName(), new ArrayList<>()))
-                    .topics().add(row.topic());
+            byField.computeIfAbsent(row.field(), f -> new ArrayList<>()).add(row.topic());
         }
-        return fields.values().stream()
-                .map(f -> new Field(f.id(), f.slug(), f.name(), List.copyOf(f.topics())))
+        return byField.entrySet().stream()
+                .map(e -> new Field(e.getKey().id(), e.getKey().slug(), e.getKey().name(), e.getKey().description(),
+                        List.copyOf(e.getValue())))
                 .toList();
+    }
+
+    public FieldInfo field(UUID fieldId) {
+        return jdbc.sql("SELECT id, slug, name, description FROM field WHERE id = :id")
+                .param("id", fieldId)
+                .query(FIELD_INFO)
+                .optional()
+                .orElseThrow(() -> new NotFoundException("Alan", fieldId));
+    }
+
+    public Optional<FieldInfo> fieldBySlug(String slug) {
+        return jdbc.sql("SELECT id, slug, name, description FROM field WHERE slug = :slug")
+                .param("slug", slug)
+                .query(FIELD_INFO)
+                .optional();
+    }
+
+    /** Tüm alan adları; AI'a "bu alan zaten var mı?" diye sormak için. */
+    public List<String> fieldNames() {
+        return jdbc.sql("SELECT name FROM field ORDER BY name").query(String.class).list();
+    }
+
+    /** AI, mevcut bir alanı listedeki adıyla birebir döndürür; büyük/küçük harf farkı yok sayılır. */
+    public Optional<FieldInfo> fieldByName(String name) {
+        return jdbc.sql("SELECT id, slug, name, description FROM field WHERE lower(name) = lower(:name)")
+                .param("name", name.trim())
+                .query(FIELD_INFO)
+                .optional();
+    }
+
+    /** Bir alanın tüm konu kimlikleri. */
+    public List<UUID> topicIdsOf(UUID fieldId) {
+        return jdbc.sql("SELECT id FROM topic WHERE field_id = :f")
+                .param("f", fieldId)
+                .query(UUID.class)
+                .list();
     }
 
     /** Verilen kimliklerden gerçekten var olanlar. */

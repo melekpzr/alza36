@@ -50,8 +50,13 @@ hatirla:
       model: claude-sonnet-5-5
       temperature: 0.4
       max-tokens: 1200
+  curation:
+    daily-requests: 3           # kullanıcı başına günlük yeni alan isteği hakkı
+    designer:                   # alan isteğini değerlendiren ve konu öneren model
+      model: claude-sonnet-5-5
+      temperature: 0.2
+      max-tokens: 1500
   daily-set:
-    size: 5
-    new-question-ratio: 0.4   # Günlük setin %40'ı yeni soru, kalanı tekrar
+    new-question-ratio: 0.4   # Günlük setin %40'ı yeni soru, kalanı tekrar (set büyüklüğü alan başına kullanıcı ayarı)
   notification:
     cron: "0 */15 * * * *"    # 15 dakikada bir: bildirim saati gelen kullanıcıları bul

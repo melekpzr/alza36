@@ -6,5 +6,5 @@ package com.hatirla.notification;
  */
 public interface PushSender {
 
-    void send(PushSubscription subscription, String title, String body, String url);
+    void send(PushSubscription subscription, PushMessage message);
 }

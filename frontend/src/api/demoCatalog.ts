@@ -6,6 +6,7 @@ const t = (n: number) => `00000000-0000-0000-0000-000000000${n}`
 export const DEMO_FIELDS: Field[] = [
   {
     id: '00000000-0000-0000-0000-000000000001', slug: 'microservices', name: 'Mikroservis Mimarisi',
+    description: 'Servisleri bağımsız geliştirip ölçeklemenin desenleri: gateway, saga, circuit breaker ve diğerleri.',
     topics: [
       { id: t(101), slug: 'api-gateway', name: 'API Gateway' },
       { id: t(102), slug: 'circuit-breaker', name: 'Circuit Breaker' },
@@ -17,6 +18,7 @@ export const DEMO_FIELDS: Field[] = [
   },
   {
     id: '00000000-0000-0000-0000-000000000002', slug: 'cocuk-gelisimi', name: 'Çocuk Gelişimi',
+    description: 'Çocukların bilişsel, dil, sosyal-duygusal ve motor gelişimini açıklayan temel kuramlar.',
     topics: [
       { id: t(205), slug: 'baglanma', name: 'Bağlanma Kuramı' },
       { id: t(201), slug: 'bilissel-gelisim', name: 'Bilişsel Gelişim (Piaget)' },
@@ -27,6 +29,28 @@ export const DEMO_FIELDS: Field[] = [
     ],
   },
 ]
+
+/** Demo'da günlük örnek soruların ait olduğu alan. */
+export const DEMO_QUESTIONS_FIELD = '00000000-0000-0000-0000-000000000001'
+
+/**
+ * Demo'da AI yok: "Kubernetes" isteği için hazır bir öneri gösterilir. Gerçek uygulamada AI her
+ * isteği değerlendirir, uygunsuz istekleri reddeder, mevcut alanları tanır.
+ */
+export const DEMO_KUBERNETES = {
+  name: 'Kubernetes',
+  description: 'Konteynerleştirilmiş uygulamaları dağıtmak, ölçeklemek ve yönetmek için kullanılan orkestrasyon platformu.',
+  topics: [
+    'Pod ve Container',
+    'Deployment ve ReplicaSet',
+    'Service ve Ağ',
+    'Ingress',
+    'ConfigMap ve Secret',
+    'Kalıcı Depolama',
+    'Probe ve Sağlık Kontrolü',
+    'Otomatik Ölçekleme',
+  ],
+}
 
 /** Demo açıldığında seçili konular: günlük örnek soruların konuları. */
 export const DEMO_INITIAL_TOPICS = [t(101), t(102), t(103), t(105), t(106)]

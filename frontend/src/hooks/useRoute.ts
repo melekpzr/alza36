@@ -1,23 +1,52 @@
 import { useEffect, useState } from 'react'
 
-/** Uygulamanın ekranları. Adresler Türkçe: #/konular, #/seviye. Boş adres günün soruları. */
-export type Route = 'today' | 'topics' | 'placement'
+/** Uygulamanın ekranları. Adresler Türkçe; bildirim de "#/alan/{id}" ile alanı açar. */
+export type Route =
+  | { name: 'home' }
+  | { name: 'field'; fieldId: string }
+  | { name: 'fieldSettings'; fieldId: string }
+  | { name: 'newField' }
+  | { name: 'topics' }
+  | { name: 'placement' }
 
-const HASHES: Record<Route, string> = { today: '', topics: '#/konular', placement: '#/seviye' }
+export function hrefOf(route: Route): string {
+  switch (route.name) {
+    case 'home':
+      return '#/'
+    case 'field':
+      return `#/alan/${route.fieldId}`
+    case 'fieldSettings':
+      return `#/alan/${route.fieldId}/ayarlar`
+    case 'newField':
+      return '#/alan-ekle'
+    case 'topics':
+      return '#/konular'
+    case 'placement':
+      return '#/seviye'
+  }
+}
 
-function routeOf(hash: string): Route {
-  return (Object.keys(HASHES) as Route[]).find((r) => HASHES[r] === hash) ?? 'today'
+export function routeOf(hash: string): Route {
+  const path = hash.replace(/^#/, '')
+  const field = path.match(/^\/alan\/([^/]+)(\/ayarlar)?$/)
+  if (field) {
+    const fieldId = decodeURIComponent(field[1])
+    return field[2] ? { name: 'fieldSettings', fieldId } : { name: 'field', fieldId }
+  }
+  switch (path) {
+    case '/alan-ekle':
+      return { name: 'newField' }
+    case '/konular':
+      return { name: 'topics' }
+    case '/seviye':
+      return { name: 'placement' }
+    default:
+      return { name: 'home' }
+  }
 }
 
 export function navigate(route: Route) {
-  const hash = HASHES[route]
-  if (hash) {
-    window.location.hash = hash
-  } else {
-    // Hash'i tamamen temizle (adres çubuğunda boş "#" kalmasın) ve dinleyicileri bilgilendir
-    history.pushState(null, '', window.location.pathname + window.location.search)
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
-  }
+  window.location.hash = hrefOf(route)
   window.scrollTo({ top: 0 })
 }
 

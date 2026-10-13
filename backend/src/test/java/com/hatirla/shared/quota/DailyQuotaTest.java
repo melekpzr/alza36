@@ -1,4 +1,4 @@
-package com.hatirla.tutoring.internal;
+package com.hatirla.shared.quota;
 
 import com.hatirla.shared.error.LimitExceededException;
 import org.junit.jupiter.api.Test;

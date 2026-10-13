@@ -7,8 +7,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Kullanıcının o günkü soru seti. */
-public record DailySet(UUID id, LocalDate date, boolean completed, List<QuestionView> questions) {
+/** Kullanıcının bir alandaki o günkü soru seti. */
+public record DailySet(UUID id, UUID fieldId, String fieldName, LocalDate date, boolean completed,
+                       List<QuestionView> questions) {
 
     /**
      * İstemciye giden soru görünümü. Doğru cevap ve açıklama yalnızca soru o gün

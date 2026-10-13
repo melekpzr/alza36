@@ -6,7 +6,7 @@ import com.hatirla.catalog.QuestionCatalog;
 import com.hatirla.learning.AnswerHistory;
 import com.hatirla.shared.error.ConflictException;
 import com.hatirla.tutoring.internal.ConversationRepository;
-import com.hatirla.tutoring.internal.DailyQuota;
+import com.hatirla.shared.quota.DailyQuota;
 import com.hatirla.tutoring.internal.ExplanationCache;
 import com.hatirla.tutoring.internal.Tutor;
 import com.hatirla.tutoring.internal.TutoringContext;

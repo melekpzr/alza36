@@ -1,8 +1,8 @@
-package com.hatirla.tutoring.internal;
+package com.hatirla.shared.quota;
 
 import com.hatirla.shared.error.LimitExceededException;
 
-/** Günlük kullanım hakkı. Saf Java. */
+/** Günlük kullanım hakkı (takip soruları, alan istekleri). Saf Java. */
 public record DailyQuota(int limit, String exhaustedMessage) {
 
     public int remaining(int usedToday) {

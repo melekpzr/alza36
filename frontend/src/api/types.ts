@@ -24,6 +24,8 @@ export interface QuestionView {
 
 export interface DailySet {
   id: string
+  fieldId: string
+  fieldName: string
   date: string
   completed: boolean
   questions: QuestionView[]
@@ -56,7 +58,43 @@ export interface Field {
   id: string
   slug: string
   name: string
+  description: string | null
   topics: Topic[]
+}
+
+/** Kullanıcının bir alan için ayarları. notifyAt "HH:mm" (sunucu saniyeyle de dönebilir). */
+export interface FieldSettings {
+  notifyAt: string
+  notificationsEnabled: boolean
+  dailySize: number
+}
+
+/** Ana ekrandaki bir alan. today: bugünün seti açıldıysa ilerlemesi. */
+export interface MyField {
+  fieldId: string
+  name: string
+  description: string | null
+  topicCount: number
+  settings: FieldSettings
+  today: { total: number; answered: number } | null
+}
+
+/** AI'ın alan isteğine önerisi. */
+export interface FieldProposal {
+  id: string
+  status: 'NEW' | 'EXISTING' | 'REJECTED'
+  name: string | null
+  description: string | null
+  topics: string[]
+  existingFieldId: string | null
+  reason: string | null
+}
+
+/** needsPlacement: alanın soruları var, seviye testine geçilmeli. */
+export interface AcceptedField {
+  fieldId: string
+  name: string
+  needsPlacement: boolean
 }
 
 /** Seçili bir konu. placed false ise seviye testi bekliyor. */
@@ -95,7 +133,9 @@ export interface TopicLevel {
 export interface Api {
   /** true ise örnek veriyle, tarayıcı içinde çalışıyoruz. */
   readonly demo: boolean
-  dailySet(): Promise<DailySet>
+  myFields(): Promise<MyField[]>
+  updateFieldSettings(fieldId: string, settings: FieldSettings): Promise<MyField>
+  dailySet(fieldId: string): Promise<DailySet>
   answer(questionId: string, answer: string): Promise<AnswerResult>
   flag(questionId: string): Promise<void>
   explanation(questionId: string, depth: Depth): Promise<Explanation>
@@ -106,4 +146,6 @@ export interface Api {
   saveSubscriptions(topicIds: string[]): Promise<TopicSubscription[]>
   placement(): Promise<PlacementQuiz>
   submitPlacement(answers: PlacementAnswer[]): Promise<TopicLevel[]>
+  proposeField(request: string): Promise<FieldProposal>
+  acceptProposal(proposalId: string, topics: string[]): Promise<AcceptedField>
 }

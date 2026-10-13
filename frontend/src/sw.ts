@@ -7,21 +7,23 @@ declare const self: ServiceWorkerGlobalScope
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
-// Sabah bildirimi. Backend'deki PushSender bu biçimde JSON gönderecek.
+// Alan başına sabah bildirimi. Backend'deki PushMessage kaydıyla aynı biçim.
 interface PushPayload {
   title: string
   body: string
   url: string
+  /** Alan başına ayrı etiket: aynı alanın yeni bildirimi eskisinin yerini alır, iki alan birbirini silmez. */
+  tag: string
 }
 
 self.addEventListener('push', (event) => {
-  const data: PushPayload = event.data?.json() ?? { title: 'Hatırla', body: 'Günün soruları hazır.', url: '/' }
+  const data: PushPayload = event.data?.json() ?? { title: 'Hatırla', body: 'Günün soruları hazır.', url: '/', tag: 'daily' }
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'daily-set', // Aynı gün ikinci bildirim birincinin yerini alır
+      tag: data.tag,
       data: { url: data.url },
     }),
   )

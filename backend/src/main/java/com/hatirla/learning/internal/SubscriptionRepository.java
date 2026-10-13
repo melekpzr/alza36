@@ -42,13 +42,18 @@ public class SubscriptionRepository {
         jdbc.sql("DELETE FROM topic_subscription WHERE user_id = :u AND topic_id NOT IN (:ids)")
                 .param("u", userId).param("ids", topicIds)
                 .update();
+        add(userId, topicIds, defaultLevel, false);
+    }
+
+    /** Konuları ekler; zaten seçili olanlara dokunmaz. */
+    public void add(UUID userId, Collection<UUID> topicIds, int level, boolean placed) {
         for (UUID topicId : topicIds) {
             jdbc.sql("""
                     INSERT INTO topic_subscription (user_id, topic_id, level, placed)
-                    VALUES (:u, :t, :level, false)
+                    VALUES (:u, :t, :level, :placed)
                     ON CONFLICT (user_id, topic_id) DO NOTHING
                     """)
-                    .param("u", userId).param("t", topicId).param("level", defaultLevel)
+                    .param("u", userId).param("t", topicId).param("level", level).param("placed", placed)
                     .update();
         }
     }

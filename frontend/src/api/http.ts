@@ -1,6 +1,7 @@
 import { ApiError } from './errors'
 import type {
-  AnswerResult, Api, Conversation, DailySet, Explanation, Field, PlacementQuiz, TopicLevel, TopicSubscription,
+  AcceptedField, AnswerResult, Api, Conversation, DailySet, Explanation, Field, FieldProposal, MyField,
+  PlacementQuiz, TopicLevel, TopicSubscription,
 } from './types'
 
 // GEÇİCİ: Google ile giriş gelene kadar dev profilindeki demo kullanıcı.
@@ -31,7 +32,9 @@ const put = send('PUT')
 
 export const httpApi: Api = {
   demo: false,
-  dailySet: () => request<DailySet>('/daily-set'),
+  myFields: () => request<MyField[]>('/my-fields'),
+  updateFieldSettings: (fieldId, settings) => put<MyField>(`/my-fields/${fieldId}/settings`, settings),
+  dailySet: (fieldId) => request<DailySet>(`/fields/${fieldId}/daily-set`),
   answer: (questionId, answer) => post<AnswerResult>('/answers', { questionId, answer }),
   flag: (questionId) => post<void>(`/questions/${questionId}/flag`),
   explanation: (questionId, depth) => request<Explanation>(`/questions/${questionId}/explanations/${depth}`),
@@ -42,4 +45,6 @@ export const httpApi: Api = {
   saveSubscriptions: (topicIds) => put<TopicSubscription[]>('/subscriptions', { topicIds }),
   placement: () => request<PlacementQuiz>('/placement'),
   submitPlacement: (answers) => post<TopicLevel[]>('/placement', { answers }),
+  proposeField: (request) => post<FieldProposal>('/field-proposals', { request }),
+  acceptProposal: (proposalId, topics) => post<AcceptedField>(`/field-proposals/${proposalId}/accept`, { topics }),
 }

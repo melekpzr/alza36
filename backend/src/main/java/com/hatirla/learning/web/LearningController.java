@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,9 +34,9 @@ class LearningController {
         this.calendar = calendar;
     }
 
-    @GetMapping("/daily-set")
-    DailySet today(CurrentUser user) {
-        return dailySets.getOrCreate(user.id(), calendar.today(user.id()));
+    @GetMapping("/fields/{fieldId}/daily-set")
+    DailySet today(CurrentUser user, @PathVariable UUID fieldId) {
+        return dailySets.getOrCreate(user.id(), fieldId, calendar.today(user.id()));
     }
 
     @PostMapping("/answers")

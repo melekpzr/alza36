@@ -7,9 +7,8 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Tüketici: setin hazır olduğundan emin olur (idempotent) ve push gönderir.
- * Seti burada önceden hazırlamak, kullanıcı bildirime tıkladığında sayfanın
- * anında açılmasını sağlar.
+ * Tüketici: alanın günlük setini hazırlar (idempotent) ve push gönderir.
+ * Seti burada önceden hazırlamak, bildirime tıklanınca sayfanın anında açılmasını sağlar.
  */
 @Component
 class NotificationWorker {
@@ -26,12 +25,11 @@ class NotificationWorker {
 
     @RabbitListener(queues = RabbitTopology.NOTIFICATION_SEND)
     void handle(SendDailyNotification job) {
-        DailySet set = dailySets.getOrCreate(job.userId(), job.localDate());
+        DailySet set = dailySets.getOrCreate(job.userId(), job.fieldId(), job.localDate());
         if (set.questions().isEmpty()) {
             return; // Gösterecek soru yoksa rahatsız etme
         }
-        String body = set.questions().size() + " soru seni bekliyor, yaklaşık 3 dakika.";
-        repository.subscriptions(job.userId())
-                .forEach(sub -> pushSender.send(sub, "Günün soruları hazır", body, "/today"));
+        PushMessage message = DailyMessages.dailySet(set.fieldId(), set.fieldName(), set.questions().size());
+        repository.subscriptions(job.userId()).forEach(sub -> pushSender.send(sub, message));
     }
 }

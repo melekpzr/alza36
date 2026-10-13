@@ -809,3 +809,251 @@ button {
 .results-note {
   flex-basis: 100%;
 }
+
+/* ---------- alanlar (ana ekran) ---------- */
+.wordmark a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.primary,
+a.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--paper);
+}
+
+a.secondary {
+  color: var(--ink);
+}
+
+.quiet-link {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-underline-offset: 0.2em;
+}
+
+.title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.title-row .screen-title {
+  min-width: 0;
+}
+
+.field-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.field-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 0.9rem;
+}
+
+.field-card:hover {
+  border-color: var(--muted);
+}
+
+.field-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.field-card-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.field-card-status {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-card-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* ---------- ayarlar ---------- */
+.setting {
+  border: 0;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  background: var(--card);
+  border-radius: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.setting legend {
+  float: left;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.setting legend + * {
+  clear: left;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.setting-row input[type='time'] {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.setting-row input:disabled {
+  opacity: 0.45;
+}
+
+.segmented {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.segmented label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.segmented label[data-checked='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.leave {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.leave p {
+  margin: 0;
+  max-width: 56ch;
+}
+
+.secondary.danger {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+
+/* ---------- alan ekleme ---------- */
+.text-input {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  min-height: 3rem;
+}
+
+.text-input:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 1px;
+}
+
+.request-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.request-row .text-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.proposal-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.screen-head .muted a,
+.notice a {
+  color: var(--ink);
+  font-weight: 600;
+}

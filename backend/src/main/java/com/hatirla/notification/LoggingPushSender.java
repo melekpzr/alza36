@@ -11,7 +11,7 @@ class LoggingPushSender implements PushSender {
     private static final Logger log = LoggerFactory.getLogger(LoggingPushSender.class);
 
     @Override
-    public void send(PushSubscription subscription, String title, String body, String url) {
-        log.info("[stub push] {} → '{}' / '{}' ({})", subscription.endpoint(), title, body, url);
+    public void send(PushSubscription subscription, PushMessage message) {
+        log.info("[stub push] {} → {}", subscription.endpoint(), message);
     }
 }

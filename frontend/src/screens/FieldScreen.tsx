@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { api, type AnswerResult, type DailySet, type QuestionView } from '../api'
 import { Loadable } from '../components/Loadable'
 import { ProgressStrip, type SegmentState } from '../components/ProgressStrip'
@@ -6,6 +6,7 @@ import { QuestionCard } from '../components/QuestionCard'
 import { Summary } from '../components/Summary'
 import { formatDayHeading } from '../dates'
 import { useLoad } from '../hooks/useLoad'
+import { hrefOf } from '../hooks/useRoute'
 
 const firstOpenIndex = (questions: QuestionView[]) => {
   const i = questions.findIndex((q) => !q.answered)
@@ -19,15 +20,16 @@ function segmentsOf(questions: QuestionView[], current: number): SegmentState[] 
   })
 }
 
-/** Günün soruları: sırayla çöz, sonunda özet. */
-export function TodayScreen({ pendingPlacement }: { pendingPlacement: number }) {
-  const { state, reload, update } = useLoad(api.dailySet, 'Sorular yüklenemedi.')
+/** Bir alanın günün soruları: sırayla çöz, sonunda özet. Bildirime tıklayınca burası açılır. */
+export function FieldScreen({ fieldId }: { fieldId: string }) {
+  const load = useCallback(() => api.dailySet(fieldId), [fieldId])
+  const { state, reload, update } = useLoad(load, 'Sorular yüklenemedi.')
   return (
     <Loadable state={state} loadingText="Günün soruları hazırlanıyor…" errorTitle="Sorular yüklenemedi" onRetry={reload}>
       {(set) => (
         <DailySetView
+          key={set.id}
           set={set}
-          pendingPlacement={pendingPlacement}
           onAnswered={(questionId, result) =>
             update((s) => ({
               ...s,
@@ -42,11 +44,10 @@ export function TodayScreen({ pendingPlacement }: { pendingPlacement: number }) 
 
 interface ViewProps {
   set: DailySet
-  pendingPlacement: number
   onAnswered: (questionId: string, result: AnswerResult) => void
 }
 
-function DailySetView({ set, pendingPlacement, onAnswered }: ViewProps) {
+function DailySetView({ set, onAnswered }: ViewProps) {
   // Gösterilen soru; cevaplandıktan sonra "Sonraki soru"ya basılana kadar yerinde kalır.
   const [index, setIndex] = useState(() => firstOpenIndex(set.questions))
   const { questions } = set
@@ -62,11 +63,12 @@ function DailySetView({ set, pendingPlacement, onAnswered }: ViewProps) {
     <div className="screen">
       <div className="screen-head">
         <p className="day">{formatDayHeading(set.date)}</p>
-        {pendingPlacement > 0 && (
-          <p className="notice">
-            {pendingPlacement} konu seviye testi bekliyor. <a href="#/seviye">Teste başla</a>
-          </p>
-        )}
+        <div className="title-row">
+          <h2 className="screen-title">{set.fieldName}</h2>
+          <a className="quiet-link" href={hrefOf({ name: 'fieldSettings', fieldId: set.fieldId })}>
+            Ayarlar
+          </a>
+        </div>
         {questions.length > 0 && (
           <ProgressStrip
             segments={segmentsOf(questions, index)}
@@ -79,8 +81,8 @@ function DailySetView({ set, pendingPlacement, onAnswered }: ViewProps) {
         <div className="state">
           <h2>Bugün için soru yok</h2>
           <p>
-            Seçtiğin konularda sorular hazırlanıyor. Biraz sonra tekrar bak; hazır olduğunda sabah bildirimiyle haber
-            vereceğiz.
+            Bu alanın soruları hazırlanıyor. Yeni bir alansa birkaç dakika sürebilir; hazır olduğunda sabah bildirimiyle
+            haber vereceğiz.
           </p>
         </div>
       ) : index < questions.length ? (

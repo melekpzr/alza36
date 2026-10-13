@@ -30,32 +30,34 @@ public class QuestionSelection {
         this.jdbc = jdbc;
     }
 
-    /** Hâlâ seçili konulardaki, tekrar zamanı gelmiş sorular; en çok geciken önce. */
-    public List<UUID> dueReviews(UUID userId, LocalDate today, int limit) {
+    /** Alanın hâlâ seçili konularındaki, tekrar zamanı gelmiş sorular; en çok geciken önce. */
+    public List<UUID> dueReviews(UUID userId, UUID fieldId, LocalDate today, int limit) {
         return jdbc.sql("""
                 SELECT r.question_id FROM review_item r
                   JOIN question q ON q.id = r.question_id AND %s
+                  JOIN topic t ON t.id = q.topic_id AND t.field_id = :f
                   JOIN topic_subscription ts ON ts.topic_id = q.topic_id AND ts.user_id = r.user_id
                  WHERE r.user_id = :u AND r.due_date <= :today
                  ORDER BY r.due_date
                  LIMIT :limit
                 """.formatted(ANSWERABLE))
-                .param("u", userId).param("today", today).param("limit", limit)
+                .param("u", userId).param("f", fieldId).param("today", today).param("limit", limit)
                 .query(UUID.class)
                 .list();
     }
 
-    /** Hiç görülmemiş, kullanıcının seviyesine en yakın doğrulanmış sorular. */
-    public List<UUID> unseen(UUID userId, int limit) {
+    /** Alanda hiç görülmemiş, kullanıcının o konudaki seviyesine en yakın sorular. */
+    public List<UUID> unseen(UUID userId, UUID fieldId, int limit) {
         return jdbc.sql("""
                 SELECT q.id FROM question q
+                  JOIN topic t ON t.id = q.topic_id AND t.field_id = :f
                   JOIN topic_subscription ts ON ts.topic_id = q.topic_id AND ts.user_id = :u
                  WHERE %s
                    AND NOT EXISTS (SELECT 1 FROM review_item r WHERE r.user_id = :u AND r.question_id = q.id)
                  ORDER BY abs(q.difficulty - ts.level), random()
                  LIMIT :limit
                 """.formatted(ANSWERABLE))
-                .param("u", userId).param("limit", limit)
+                .param("u", userId).param("f", fieldId).param("limit", limit)
                 .query(UUID.class)
                 .list();
     }
