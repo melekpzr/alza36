@@ -1,8 +1,30 @@
+# Build output
 target/
+dist/
+dist-demo/
+*.tsbuildinfo
+
+# Dependencies
+node_modules/
+
+# IDE and OS files
 .idea/
 *.iml
 .vscode/
-node_modules/
-dist/
+.DS_Store
+
+# SonarQube scanner work directory
+.scannerwork/
+
+# Local secrets (VAPID keys, Google client id, Anthropic API key, session secret).
+# Copy backend/config.example.yml to backend/config/application.yml and fill it in.
+backend/config/
 .env
-dist-demo/
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+
+# Logs
+*.log

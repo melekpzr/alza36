@@ -1,5 +1,5 @@
-// Backend'deki PlacementScorer'ın aynısı; yalnızca demo modunda kullanılır.
-// Değişirse ikisi birlikte değişmeli (placementLevel.test.ts aynı senaryoları doğrular).
+// Same as the backend's PlacementScorer; used only in demo mode.
+// Change both together (placementLevel.test.ts checks the same scenarios).
 
 export interface Evidence {
   difficulty: number

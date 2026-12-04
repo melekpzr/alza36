@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
 
-/** Uygulamanın ekranları. Adresler Türkçe; bildirim de "#/alan/{id}" ile alanı açar. */
+/** The app's screens. Addresses are Turkish; the notification opens a field with "#/alan/{id}". */
 export type Route =
   | { name: 'home' }
   | { name: 'field'; fieldId: string }
   | { name: 'fieldSettings'; fieldId: string }
-  | { name: 'newField' }
-  | { name: 'topics' }
+  | { name: 'fieldEdit'; fieldId: string }
+  | { name: 'fieldTopics'; fieldId: string }
+  /** request: a field name to start with, e.g. what was searched for and not found */
+  | { name: 'newField'; request?: string }
+  | { name: 'fields' }
   | { name: 'placement' }
+  | { name: 'progress' }
+  | { name: 'profile' }
 
 export function hrefOf(route: Route): string {
   switch (route.name) {
@@ -17,29 +22,47 @@ export function hrefOf(route: Route): string {
       return `#/alan/${route.fieldId}`
     case 'fieldSettings':
       return `#/alan/${route.fieldId}/ayarlar`
+    case 'fieldEdit':
+      return `#/alan/${route.fieldId}/duzenle`
+    case 'fieldTopics':
+      return `#/alan/${route.fieldId}/konular`
     case 'newField':
-      return '#/alan-ekle'
-    case 'topics':
-      return '#/konular'
+      return route.request ? `#/alan-ekle?ad=${encodeURIComponent(route.request)}` : '#/alan-ekle'
+    case 'fields':
+      return '#/alanlar'
     case 'placement':
       return '#/seviye'
+    case 'progress':
+      return '#/ilerleme'
+    case 'profile':
+      return '#/profil'
   }
 }
 
 export function routeOf(hash: string): Route {
-  const path = hash.replace(/^#/, '')
-  const field = path.match(/^\/alan\/([^/]+)(\/ayarlar)?$/)
+  const [path, search = ''] = hash.replace(/^#/, '').split('?')
+  const field = path.match(/^\/alan\/([^/]+)(?:\/(ayarlar|duzenle|konular))?$/)
   if (field) {
     const fieldId = decodeURIComponent(field[1])
-    return field[2] ? { name: 'fieldSettings', fieldId } : { name: 'field', fieldId }
+    if (field[2] === 'ayarlar') return { name: 'fieldSettings', fieldId }
+    if (field[2] === 'duzenle') return { name: 'fieldEdit', fieldId }
+    if (field[2] === 'konular') return { name: 'fieldTopics', fieldId }
+    return { name: 'field', fieldId }
   }
   switch (path) {
-    case '/alan-ekle':
-      return { name: 'newField' }
-    case '/konular':
-      return { name: 'topics' }
+    case '/alan-ekle': {
+      const request = new URLSearchParams(search).get('ad')
+      return request ? { name: 'newField', request } : { name: 'newField' }
+    }
+    case '/alanlar':
+    case '/konular': // the fields tab's earlier address
+      return { name: 'fields' }
     case '/seviye':
       return { name: 'placement' }
+    case '/ilerleme':
+      return { name: 'progress' }
+    case '/profil':
+      return { name: 'profile' }
     default:
       return { name: 'home' }
   }

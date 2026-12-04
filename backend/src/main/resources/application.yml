@@ -1,18 +1,18 @@
 spring:
   application:
-    name: hatirla
+    name: alza36
   datasource:
-    url: jdbc:postgresql://localhost:5432/hatirla
-    username: hatirla
-    password: hatirla
+    url: ${ALZA36_DB_URL:jdbc:postgresql://localhost:5432/alza36}
+    username: ${ALZA36_DB_USER:alza36}
+    password: ${ALZA36_DB_PASSWORD:alza36}   # local docker-compose default; set a real one outside development
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    host: ${ALZA36_RABBITMQ_HOST:localhost}
+    port: ${ALZA36_RABBITMQ_PORT:5672}
+    username: ${ALZA36_RABBITMQ_USER:guest}
+    password: ${ALZA36_RABBITMQ_PASSWORD:guest}   # RabbitMQ's local-only default; set a real one outside development
     listener:
       simple:
-        default-requeue-rejected: false   # Başarısız mesaj DLQ'ya düşsün, sonsuz döngüye girmesin
+        default-requeue-rejected: false   # a failed message goes to the DLQ instead of looping forever
         retry:
           enabled: true
           max-attempts: 3
@@ -20,43 +20,63 @@ spring:
           multiplier: 2
   ai:
     model:
-      chat: ${HATIRLA_CHAT_MODEL:none}   # 'anthropic' yapınca gerçek LLM devreye girer; 'none' iken üretim log'a yazar
+      chat: ${ALZA36_CHAT_MODEL:none}   # 'anthropic' turns on the real LLM; with 'none' generation only logs
     chat:
       client:
-        enabled: false                   # ChatClient'ı kendimiz kuruyoruz (shared.ai.ChatClients)
+        enabled: false                   # we build the ChatClient ourselves (shared.ai.ChatClients)
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
   mvc:
     problemdetails:
-      enabled: true                      # doğrulama hataları da ProblemDetail (detail alanı) olarak dönsün
+      enabled: true                      # validation errors are returned as ProblemDetail too
   modulith:
     events:
       republish-outstanding-events-on-restart: true
 
-hatirla:
+alza36:
   generation:
     questions-per-batch: 10
-    writer:                     # soruları yazan model
-      model: claude-sonnet-5-5
-      temperature: 0.8
-      max-tokens: 8000
-    verifier:                   # soruları körlemesine çözen ikinci model (farklı model = farklı hatalar)
+    writer:                     # model that writes the questions
       model: claude-haiku-5-5
-      temperature: 0.0
-      max-tokens: 1000
+      max-tokens: 16000
+    verifier:                   # second model that solves questions without the answer (a different model = different mistakes)
+      model: claude-sonnet-5-5
+      max-tokens: 4000
   tutoring:
-    daily-follow-ups: 15        # kullanıcı başına günlük takip sorusu hakkı
-    tutor:                      # anlatımları ve takip cevaplarını yazan model
-      model: claude-sonnet-5-5
-      temperature: 0.4
-      max-tokens: 1200
+    daily-follow-ups: 15        # follow-up questions per user per day
+    tutor:                      # model that writes explanations and follow-up answers
+      model: claude-haiku-5-5
+      max-tokens: 4000
   curation:
-    daily-requests: 3           # kullanıcı başına günlük yeni alan isteği hakkı
-    designer:                   # alan isteğini değerlendiren ve konu öneren model
-      model: claude-sonnet-5-5
-      temperature: 0.2
-      max-tokens: 1500
+    daily-requests: 3           # new field requests per user per day
+    max-fields-per-user: 10     # fields a user can own (leaving a field keeps it); caps generation cost per user
+    daily-topic-changes: 10     # topic replacements per user per day (an AI check and new questions each)
+    designer:                   # model that assesses field requests and proposes topics
+      model: claude-haiku-5-5
+      max-tokens: 4000
+  credits:                    # monthly AI credits per user; every LLM call is charged by its real token cost
+    usd-per-credit: 0.001     # 1 credit = $0.001; e.g. 10 new questions (writing + checking) are about 25 credits
+    default-plan: free        # plan of accounts whose plan is not listed below
+    plans:                    # credits per month; a subscription later moves the user to another plan
+      free: 1000
+    prices:                   # US dollars per million tokens (Anthropic price list); output includes thinking
+      claude-haiku-5-5:
+        input: 0.10
+        output: 0.50
+      claude-sonnet-5-5:
+        input: 2.00
+        output: 10.00
   daily-set:
-    new-question-ratio: 0.4   # Günlük setin %40'ı yeni soru, kalanı tekrar (set büyüklüğü alan başına kullanıcı ayarı)
+    new-question-ratio: 0.4   # 40% of the daily set are new questions, the rest reviews (set size is a per-field user setting)
   notification:
-    cron: "0 */15 * * * *"    # 15 dakikada bir: bildirim saati gelen kullanıcıları bul
+    interval-minutes: 5       # how often due notifications are looked up; both run frequency and window (must divide 60)
+  session:
+    secret: ${ALZA36_SESSION_SECRET:}   # signs session tokens; at least 32 characters, keep it secret
+    ttl: 30d                             # how long a sign-in stays valid
+  auth:
+    google-client-id: ${GOOGLE_CLIENT_ID:}   # Google Cloud Console > OAuth client id (Web). Empty means Google sign-in is off
+    dev-login: false                         # only enabled in the dev profile: sign-in with an e-mail, without Google
+  push:
+    vapid-public-key: ${ALZA36_VAPID_PUBLIC_KEY:}     # empty means push is off; a sample key pair is logged on startup
+    vapid-private-key: ${ALZA36_VAPID_PRIVATE_KEY:}   # keep it secret; changing it invalidates all subscriptions
+    subject: ${ALZA36_VAPID_SUBJECT:mailto:destek@alza36.local}

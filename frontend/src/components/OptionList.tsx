@@ -22,7 +22,7 @@ function stateOf(option: string, result: AnswerResult | null): OptionState {
 
 const MARK: Record<'right' | 'wrong', string> = { right: '✓', wrong: '✗' }
 
-/** Şıklar. Cevaptan sonra doğru şık fosforlu kalemle, yanlış seçilen şık üstü çizili gösterilir. */
+/** The options. After answering, the correct one is highlighted and a wrong choice is struck through. */
 export function OptionList({ labelledBy, options, selected, result, disabled, onSelect }: Props) {
   return (
     <div className="options" role="radiogroup" aria-labelledby={labelledBy}>

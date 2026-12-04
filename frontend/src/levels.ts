@@ -1,12 +1,7 @@
-/** 1-5 arası seviyenin kullanıcıya gösterilen adı. */
-export const LEVEL_NAMES: Record<number, string> = {
-  1: 'Yeni başlıyor',
-  2: 'Temel',
-  3: 'Orta',
-  4: 'İyi',
-  5: 'İleri',
-}
+import { t } from './i18n'
 
+/** Level scale 1-5; the names come from the translation file. */
 export const MAX_LEVEL = 5
+const FALLBACK_LEVEL = 2
 
-export const levelName = (level: number) => LEVEL_NAMES[level] ?? LEVEL_NAMES[2]
+export const levelName = (level: number) => t.levels.names[level] ?? t.levels.names[FALLBACK_LEVEL]

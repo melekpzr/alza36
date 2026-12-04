@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_LEVEL, placementLevel } from './placementLevel'
 
-// Backend PlacementScoringTest ile aynı senaryolar.
+// The same scenarios as the backend's PlacementScoringTest.
 describe('placementLevel', () => {
   it.each([
     [[[2, true], [4, true]], 4],

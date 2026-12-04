@@ -5,6 +5,7 @@ import { AnswerFeedback } from './AnswerFeedback'
 import { FlagButton } from './FlagButton'
 import { OptionList } from './OptionList'
 import { TutorSection } from './TutorSection'
+import { t } from '../i18n'
 
 interface Props {
   question: QuestionView
@@ -29,9 +30,7 @@ export function QuestionCard({ question, position, today, isLast, onAnswered, on
 
   return (
     <section className="question" aria-labelledby={titleId}>
-      <p className="question-meta">
-        Soru {position.index + 1} / {position.total}
-      </p>
+      <p className="question-meta">{t.question.position(position.index + 1, position.total)}</p>
       <h2 className="prompt" id={titleId}>
         {question.prompt}
       </h2>
@@ -52,11 +51,11 @@ export function QuestionCard({ question, position, today, isLast, onAnswered, on
       <div className="actions">
         {result ? (
           <button type="button" className="primary" onClick={onNext}>
-            {isLast ? 'Özeti gör' : 'Sonraki soru'}
+            {isLast ? t.question.summary : t.question.next}
           </button>
         ) : (
           <button type="button" className="primary" disabled={!selected || submit.pending} onClick={check}>
-            {submit.pending ? 'Kontrol ediliyor…' : 'Cevabı kontrol et'}
+            {submit.pending ? t.question.checking : t.question.check}
           </button>
         )}
         <FlagButton questionId={question.id} />

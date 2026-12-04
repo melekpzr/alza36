@@ -1,4 +1,4 @@
-// Backend'deki dev profiliyle (R__demo_data.sql) aynı sorular.
+// The same questions as the backend's dev profile (R__demo_data.sql). Demo content, not UI text.
 export interface DemoQuestion {
   id: string
   type: 'MULTIPLE_CHOICE' | 'TRUE_FALSE'
@@ -8,7 +8,7 @@ export interface DemoQuestion {
   options: string[]
   correctAnswer: string
   explanation: string
-  /** "Anlat" için hazır metinler; gerçek uygulamada AI, kullanıcının cevabına göre yazar. */
+  /** Canned texts for "Explain"; in the real app the AI writes them for the user's answer. */
   tutor: { simple: string; deeper: string }
 }
 

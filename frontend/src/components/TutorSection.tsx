@@ -2,17 +2,19 @@ import { useState, type FormEvent } from 'react'
 import { api, type Conversation, type Explanation } from '../api'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import { RichText } from './RichText'
+import { t } from '../i18n'
 
 const MAX_MESSAGE_LENGTH = 500
 
 const HEADINGS: Record<Explanation['depth'], string> = {
-  SIMPLE: 'Basitçe',
-  DEEPER: 'Biraz daha derin',
+  SIMPLE: t.tutor.simple,
+  DEEPER: t.tutor.deeper,
 }
+const TEXTAREA_ROWS = 2
 
 /**
- * "Bana anlat": cevaplanmış bir soruyu önce basitçe, istenirse daha derin anlatır;
- * altında takip sorusu sorulabilir. Soru ekranında ve günün özetinde aynı bileşen kullanılır.
+ * "Explain": explains an answered question simply first, deeper on request;
+ * follow-up questions can be asked below. The same component is used on the question screen and in the day's summary.
  */
 export function TutorSection({ questionId }: { questionId: string }) {
   const [explanations, setExplanations] = useState<Explanation[]>([])
@@ -52,7 +54,7 @@ export function TutorSection({ questionId }: { questionId: string }) {
   if (!started && !explain.error) {
     return (
       <button type="button" className="secondary" onClick={start}>
-        Bana basitçe anlat
+        {t.tutor.start}
       </button>
     )
   }
@@ -60,7 +62,7 @@ export function TutorSection({ questionId }: { questionId: string }) {
   const remaining = conversation?.remainingToday ?? 0
 
   return (
-    <section className="tutor" aria-label="Anlatım" aria-busy={explain.pending}>
+    <section className="tutor" aria-label={t.tutor.label} aria-busy={explain.pending}>
       {explanations.map((e) => (
         <div key={e.depth} className="tutor-block">
           <h3>{HEADINGS[e.depth]}</h3>
@@ -68,17 +70,17 @@ export function TutorSection({ questionId }: { questionId: string }) {
         </div>
       ))}
 
-      {explain.pending && <p className="muted">Anlatım hazırlanıyor…</p>}
+      {explain.pending && <p className="muted">{t.tutor.preparing}</p>}
       {explain.error && <p className="error-text" role="alert">{explain.error}</p>}
       {explain.error && explanations.length === 0 && (
         <button type="button" className="secondary" onClick={start}>
-          Tekrar dene
+          {t.common.retry}
         </button>
       )}
 
       {explanations.length > 0 && !hasDeeper && !explain.pending && (
         <button type="button" className="secondary" onClick={() => showExplanation('DEEPER')}>
-          Daha derinine in
+          {t.tutor.goDeeper}
         </button>
       )}
 
@@ -88,7 +90,7 @@ export function TutorSection({ questionId }: { questionId: string }) {
             <ol className="chat-turns">
               {conversation.turns.map((turn, i) => (
                 <li key={i} data-role={turn.role}>
-                  <span className="chat-who">{turn.role === 'USER' ? 'Sen' : 'Hatırla'}</span>
+                  <span className="chat-who">{turn.role === 'USER' ? t.tutor.you : t.app.name}</span>
                   <RichText text={turn.text} />
                 </li>
               ))}
@@ -96,22 +98,22 @@ export function TutorSection({ questionId }: { questionId: string }) {
           )}
 
           <form className="ask" onSubmit={submit}>
-            <label htmlFor={`ask-${questionId}`}>Takıldığın bir yer var mı?</label>
+            <label htmlFor={`ask-${questionId}`}>{t.tutor.question}</label>
             <textarea
               id={`ask-${questionId}`}
-              rows={2}
+              rows={TEXTAREA_ROWS}
               maxLength={MAX_MESSAGE_LENGTH}
-              placeholder="Örneğin: Half-open durumunda kaç deneme çağrısı yapılır?"
+              placeholder={t.tutor.placeholder}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               disabled={ask.pending || remaining === 0}
             />
             <div className="ask-row">
               <span className="muted">
-                {remaining > 0 ? `Bugün ${remaining} soru hakkın kaldı.` : 'Bugünkü soru hakkın doldu.'}
+                {remaining > 0 ? t.tutor.remaining(remaining) : t.tutor.noneRemaining}
               </span>
               <button type="submit" className="primary small" disabled={ask.pending || !draft.trim() || remaining === 0}>
-                {ask.pending ? 'Cevap yazılıyor…' : 'Sor'}
+                {ask.pending ? t.tutor.answering : t.tutor.ask}
               </button>
             </div>
             {ask.error && <p className="error-text" role="alert">{ask.error}</p>}

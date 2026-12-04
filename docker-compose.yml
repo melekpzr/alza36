@@ -2,9 +2,9 @@ services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_DB: hatirla
-      POSTGRES_USER: hatirla
-      POSTGRES_PASSWORD: hatirla
+      POSTGRES_DB: alza36
+      POSTGRES_USER: ${ALZA36_DB_USER:-alza36}
+      POSTGRES_PASSWORD: ${ALZA36_DB_PASSWORD:-alza36}   # local development default
     ports:
       - "5432:5432"
     volumes:
@@ -14,7 +14,7 @@ services:
     image: rabbitmq:3.13-management
     ports:
       - "5672:5672"     # AMQP
-      - "15672:15672"   # Yönetim paneli: http://localhost:15672 (guest/guest)
+      - "15672:15672"   # management UI: http://localhost:15672 (guest/guest)
 
 volumes:
   pgdata:

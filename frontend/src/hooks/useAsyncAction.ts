@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react'
 import { messageOf } from '../api'
 
 /**
- * Bir async işlemi bekleme ve hata durumuyla birlikte çalıştırır.
- * Hata fırlatmaz; hatayı kullanıcıya gösterilecek metin olarak `error`a koyar ve undefined döner.
+ * Runs an async action with pending and error state.
+ * Never throws; puts the error as user-facing text into `error` and returns undefined.
  */
 export function useAsyncAction<Args extends unknown[], Result>(action: (...args: Args) => Promise<Result>) {
   const [pending, setPending] = useState(false)

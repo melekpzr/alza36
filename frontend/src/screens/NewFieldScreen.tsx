@@ -2,15 +2,22 @@ import { useState, type FormEvent } from 'react'
 import { api, type AcceptedField, type FieldProposal } from '../api'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import { hrefOf, navigate } from '../hooks/useRoute'
+import { t } from '../i18n'
 
 const MAX_REQUEST_LENGTH = 80
 
+interface Props {
+  /** Pre-filled field name, e.g. what was searched for on the fields screen. */
+  initialRequest: string
+  onSubscriptionsChanged: () => void
+}
+
 /**
- * Kendi alanını iste: kullanıcı bir alan yazar, AI değerlendirir ve konu önerir,
- * kullanıcı istemediği konuları çıkarıp alanı ekler.
+ * Request your own field: the user types a field, the AI assesses it and proposes topics,
+ * the user removes unwanted topics and adds the field.
  */
-export function NewFieldScreen({ onSubscriptionsChanged }: { onSubscriptionsChanged: () => void }) {
-  const [request, setRequest] = useState('')
+export function NewFieldScreen({ initialRequest, onSubscriptionsChanged }: Props) {
+  const [request, setRequest] = useState(initialRequest)
   const [proposal, setProposal] = useState<FieldProposal | null>(null)
   const [added, setAdded] = useState<AcceptedField | null>(null)
   const propose = useAsyncAction(api.proposeField)
@@ -37,18 +44,15 @@ export function NewFieldScreen({ onSubscriptionsChanged }: { onSubscriptionsChan
     return (
       <div className="screen">
         <div className="screen-head">
-          <h2 className="screen-title">{added.name} eklendi</h2>
-          <p className="lead">
-            Sorular şu an hazırlanıyor ve birkaç dakika içinde hazır olur. Bildirim saatini alanın ayarlarından
-            seçebilirsin.
-          </p>
+          <h2 className="screen-title">{t.newField.addedTitle(added.name)}</h2>
+          <p className="lead">{t.newField.addedLead}</p>
         </div>
         <div className="actions">
           <a className="primary" href={hrefOf({ name: 'home' })}>
-            Alanlarına dön
+            {t.newField.backToFields}
           </a>
           <a className="quiet-link" href={hrefOf({ name: 'fieldSettings', fieldId: added.fieldId })}>
-            Bildirim saatini ayarla
+            {t.newField.setNotificationTime}
           </a>
         </div>
       </div>
@@ -58,12 +62,10 @@ export function NewFieldScreen({ onSubscriptionsChanged }: { onSubscriptionsChan
   return (
     <div className="screen">
       <form className="screen-head" onSubmit={submit}>
-        <h2 className="screen-title">Ne hatırlamak istiyorsun?</h2>
-        <p className="lead">
-          Bir alan yaz; konularını biz önerelim. Örneğin Kubernetes, okul öncesi eğitim ya da muhasebe standartları.
-        </p>
+        <h2 className="screen-title">{t.newField.title}</h2>
+        <p className="lead">{t.newField.lead}</p>
         <label className="sr-only" htmlFor="field-request">
-          Alan adı
+          {t.newField.label}
         </label>
         <div className="request-row">
           <input
@@ -71,13 +73,13 @@ export function NewFieldScreen({ onSubscriptionsChanged }: { onSubscriptionsChan
             type="text"
             className="text-input"
             maxLength={MAX_REQUEST_LENGTH}
-            placeholder="Örneğin: Kubernetes"
+            placeholder={t.newField.placeholder}
             value={request}
             onChange={(e) => setRequest(e.target.value)}
             disabled={propose.pending}
           />
           <button type="submit" className="primary" disabled={!request.trim() || propose.pending}>
-            {propose.pending ? 'Hazırlanıyor…' : 'Konuları öner'}
+            {propose.pending ? t.newField.proposing : t.newField.propose}
           </button>
         </div>
         {propose.error && <p className="error-text" role="alert">{propose.error}</p>}
@@ -120,7 +122,7 @@ function ProposalView({ proposal, onAccepted }: { proposal: FieldProposal; onAcc
   const isNew = proposal.status === 'NEW'
   return (
     <section className="proposal" aria-labelledby="proposal-name">
-      {!isNew && <p className="muted">Bu alan zaten var:</p>}
+      {!isNew && <p className="muted">{t.newField.alreadyHave}</p>}
       <h3 id="proposal-name" className="proposal-name">
         {proposal.name}
       </h3>
@@ -128,7 +130,7 @@ function ProposalView({ proposal, onAccepted }: { proposal: FieldProposal; onAcc
 
       {isNew && (
         <fieldset className="field">
-          <legend>Konular</legend>
+          <legend>{t.newField.topics}</legend>
           <div className="topics">
             {proposal.topics.map((topic, i) => (
               <label key={topic} className="topic" data-checked={selected.has(topic)}>
@@ -142,7 +144,7 @@ function ProposalView({ proposal, onAccepted }: { proposal: FieldProposal; onAcc
 
       <div className="actions">
         <button type="button" className="primary" disabled={(isNew && selected.size === 0) || accept.pending} onClick={add}>
-          {accept.pending ? 'Ekleniyor…' : isNew ? `Alanı ekle (${selected.size} konu)` : `${proposal.name} alanını ekle`}
+          {accept.pending ? t.newField.adding : isNew ? t.newField.addNew(selected.size) : t.newField.addExisting(proposal.name ?? '')}
         </button>
       </div>
       {accept.error && <p className="error-text" role="alert">{accept.error}</p>}

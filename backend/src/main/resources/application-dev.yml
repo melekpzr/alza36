@@ -1,5 +1,11 @@
-# Geliştirme profili: örnek kullanıcı ve sorular yüklenir.
-# Çalıştırma: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# Development profile: loads a sample user.
+# Run: mvn spring-boot:run -Dspring-boot.run.profiles=dev
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/dev
+
+alza36:
+  session:
+    secret: dev-only-secret-change-me-0123456789abcdef   # local development only
+  auth:
+    dev-login: true

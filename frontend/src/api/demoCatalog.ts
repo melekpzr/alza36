@@ -1,6 +1,6 @@
 import type { Field } from './types'
 
-// Backend'deki V1 ve V5 migration'larıyla aynı alanlar ve konu kimlikleri.
+// The same fields and topic ids as the backend's V1 and V5 migrations.
 const t = (n: number) => `00000000-0000-0000-0000-000000000${n}`
 
 export const DEMO_FIELDS: Field[] = [
@@ -30,12 +30,12 @@ export const DEMO_FIELDS: Field[] = [
   },
 ]
 
-/** Demo'da günlük örnek soruların ait olduğu alan. */
+/** The field the daily sample questions belong to in the demo. */
 export const DEMO_QUESTIONS_FIELD = '00000000-0000-0000-0000-000000000001'
 
 /**
- * Demo'da AI yok: "Kubernetes" isteği için hazır bir öneri gösterilir. Gerçek uygulamada AI her
- * isteği değerlendirir, uygunsuz istekleri reddeder, mevcut alanları tanır.
+ * The demo has no AI: a canned proposal is shown for the "Kubernetes" request. In the real app the AI assesses
+ * every request, rejects unsuitable ones and recognises existing fields.
  */
 export const DEMO_KUBERNETES = {
   name: 'Kubernetes',
@@ -52,7 +52,7 @@ export const DEMO_KUBERNETES = {
   ],
 }
 
-/** Demo açıldığında seçili konular: günlük örnek soruların konuları. */
+/** Topics selected when the demo opens: the topics of the daily sample questions. */
 export const DEMO_INITIAL_TOPICS = [t(101), t(102), t(103), t(105), t(106)]
 
 export interface DemoPlacementQuestion {
@@ -64,7 +64,7 @@ export interface DemoPlacementQuestion {
   correctAnswer: string
 }
 
-/** Demo'da seviye testi yalnızca bu iki konu için soru içerir; diğer konular varsayılan seviyeden başlar. */
+/** In the demo the placement quiz only has questions for these two topics; the others start at the default level. */
 export const DEMO_PLACEMENT_QUESTIONS: DemoPlacementQuestion[] = [
   {
     id: 'p-sd-2', topicId: t(104), difficulty: 2,
@@ -105,4 +105,14 @@ export const DEMO_PLACEMENT_QUESTIONS: DemoPlacementQuestion[] = [
     ],
     correctAnswer: 'Hiç yaşamadığı varsayımsal bir durum üzerine soyut akıl yürütmek',
   },
+]
+
+/** Answers on earlier days, so the progress screen has a streak to show. daysAgo 1 is yesterday. */
+export const DEMO_HISTORY = [
+  { daysAgo: 1, answered: 5, correct: 4 },
+  { daysAgo: 2, answered: 5, correct: 3 },
+  { daysAgo: 3, answered: 4, correct: 4 },
+  { daysAgo: 4, answered: 5, correct: 2 },
+  { daysAgo: 5, answered: 5, correct: 4 },
+  { daysAgo: 8, answered: 3, correct: 3 },
 ]

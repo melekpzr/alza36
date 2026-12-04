@@ -7,12 +7,12 @@ export type Load<T> =
   | { status: 'ready'; data: T }
 
 /**
- * Ekran açılınca veriyi yükler. `update` ile yüklenmiş veri yerinde değiştirilebilir
- * (ör. cevap gelince), `reload` ile baştan yüklenir (yükleniyor durumu gösterilir),
- * `refresh` ile ekran değişmeden arka planda tazelenir.
+ * Loads data when the screen opens. `update` changes the loaded data in place
+ * (e.g. when an answer arrives), `reload` loads from scratch (showing the loading state),
+ * `refresh` refreshes in the background without changing the screen.
  *
- * `load` her render'da aynı fonksiyon olmalı (modül düzeyinde tanımlı ya da api metodu);
- * yoksa her render yeniden yükleme tetikler.
+ * `load` must be the same function on every render (defined at module level or an api method);
+ * otherwise every render triggers a reload.
  */
 export function useLoad<T>(load: () => Promise<T>, failureMessage: string) {
   const [state, setState] = useState<Load<T>>({ status: 'loading' })
@@ -35,7 +35,7 @@ export function useLoad<T>(load: () => Promise<T>, failureMessage: string) {
       const data = await load()
       setState({ status: 'ready', data })
     } catch {
-      // Arka plan tazelemesi başarısızsa eldeki veri kalır
+      // If a background refresh fails, the current data stays
     }
   }, [load])
 

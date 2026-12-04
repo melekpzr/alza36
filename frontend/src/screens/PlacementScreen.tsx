@@ -6,16 +6,19 @@ import { OptionList } from '../components/OptionList'
 import { ProgressStrip, type SegmentState } from '../components/ProgressStrip'
 import { useAsyncAction } from '../hooks/useAsyncAction'
 import { useLoad } from '../hooks/useLoad'
+import { t } from '../i18n'
 
-/** "Bilmiyorum" yanlış sayılır; tahminle tutturulan cevaplar seviyeyi yanlış gösterir. */
-const DONT_KNOW = 'Bilmiyorum'
+/** "I don't know" counts as wrong; lucky guesses would make the level look higher than it is. */
+const DONT_KNOW = t.placement.dontKnow
 const SECONDS_PER_QUESTION = 25
+const SECONDS_PER_MINUTE = 60
+const MIN_MINUTES = 1
 
-/** Yeni seçilen konular için kısa seviye testi. */
+/** A short placement quiz for newly selected topics. */
 export function PlacementScreen({ onDone }: { onDone: () => void }) {
-  const { state, reload } = useLoad(api.placement, 'Seviye testi yüklenemedi.')
+  const { state, reload } = useLoad(api.placement, t.errors.loadPlacement)
   return (
-    <Loadable state={state} loadingText="Seviye testi hazırlanıyor…" errorTitle="Seviye testi yüklenemedi" onRetry={reload}>
+    <Loadable state={state} loadingText={t.placement.loading} errorTitle={t.placement.failed} onRetry={reload}>
       {(quiz) => <PlacementRunner quiz={quiz} onDone={onDone} />}
     </Loadable>
   )
@@ -64,7 +67,7 @@ function PlacementRunner({ quiz, onDone }: { quiz: PlacementQuiz; onDone: () => 
   return (
     <div className="screen">
       <div className="screen-head">
-        <ProgressStrip segments={segments} label={`${quiz.questions.length} sorudan ${step.index + 1}. soru`} />
+        <ProgressStrip segments={segments} label={t.placement.progress(step.index + 1, quiz.questions.length)} />
       </div>
       <PlacementQuestion
         key={question.id}
@@ -81,25 +84,18 @@ function PlacementRunner({ quiz, onDone }: { quiz: PlacementQuiz; onDone: () => 
 }
 
 function Intro(props: { questionCount: number; pending: boolean; error: string | null; onStart: () => void }) {
-  const minutes = Math.max(1, Math.ceil((props.questionCount * SECONDS_PER_QUESTION) / 60))
+  const minutes = Math.max(MIN_MINUTES, Math.ceil((props.questionCount * SECONDS_PER_QUESTION) / SECONDS_PER_MINUTE))
   return (
     <div className="screen">
       <div className="screen-head">
-        <h2 className="screen-title">Kısa bir seviye testi</h2>
-        {props.questionCount > 0 ? (
-          <p className="lead">
-            {props.questionCount} soru, yaklaşık {minutes} dakika. Her konuda nereden başlayacağını bulacağız. Bilmediğin
-            soruda tahmin etme, “{DONT_KNOW}” de; böylece seviyen daha doğru çıkar.
-          </p>
-        ) : (
-          <p className="lead">
-            Seçtiğin konularda henüz soru yok. Sorular hazırlanınca temel seviyeden başlayacaksın.
-          </p>
-        )}
+        <h2 className="screen-title">{t.placement.title}</h2>
+        <p className="lead">
+          {props.questionCount > 0 ? t.placement.intro(props.questionCount, minutes, DONT_KNOW) : t.placement.noQuestions}
+        </p>
       </div>
       <div className="actions">
         <button type="button" className="primary" disabled={props.pending} onClick={props.onStart}>
-          {props.questionCount > 0 ? 'Teste başla' : 'Devam et'}
+          {props.questionCount > 0 ? t.placement.start : t.common.continue}
         </button>
       </div>
       {props.error && <p className="error-text" role="alert">{props.error}</p>}
@@ -136,7 +132,7 @@ function PlacementQuestion({ topicName, prompt, options, isLast, pending, error,
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="primary" disabled={!selected || pending} onClick={() => selected && onAnswer(selected)}>
-          {pending ? 'Değerlendiriliyor…' : isLast ? 'Testi bitir' : 'Sonraki'}
+          {pending ? t.placement.grading : isLast ? t.placement.finish : t.placement.next}
         </button>
         <button type="button" className="link" disabled={pending} onClick={() => onAnswer(DONT_KNOW)}>
           {DONT_KNOW}
@@ -150,12 +146,8 @@ function Results({ levels, onDone }: { levels: TopicLevel[]; onDone: () => void 
   return (
     <div className="screen">
       <div className="screen-head">
-        <h2 className="screen-title">Başlangıç seviyelerin</h2>
-        <p className="lead">
-          {levels.length > 0
-            ? 'Günlük yeni sorular bu seviyelere yakın zorlukta seçilecek. Testteki sorular da tekrar planına eklendi.'
-            : 'Seviye testi bekleyen konu yok.'}
-        </p>
+        <h2 className="screen-title">{t.placement.resultsTitle}</h2>
+        <p className="lead">{levels.length > 0 ? t.placement.resultsLead : t.placement.nothingPending}</p>
       </div>
       {levels.length > 0 && (
         <ul className="results">
@@ -164,7 +156,7 @@ function Results({ levels, onDone }: { levels: TopicLevel[]; onDone: () => void 
               <span className="topic-name">{l.topicName}</span>
               <LevelMeter level={l.level} />
               {!l.assessed && (
-                <span className="muted results-note">Bu konuda henüz soru yok; hazır olunca bu seviyeden başlayacaksın.</span>
+                <span className="muted results-note">{t.placement.noQuestionsYet}</span>
               )}
             </li>
           ))}
@@ -172,7 +164,7 @@ function Results({ levels, onDone }: { levels: TopicLevel[]; onDone: () => void 
       )}
       <div className="actions">
         <button type="button" className="primary" onClick={onDone}>
-          Günün sorularına geç
+          {t.placement.toToday}
         </button>
       </div>
     </div>

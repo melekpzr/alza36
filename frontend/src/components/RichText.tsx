@@ -1,6 +1,6 @@
-import { toBlocks } from './richText'
+import { toBlocks } from './textBlocks'
 
-/** AI'ın yazdığı metni paragraf ve kod blokları olarak gösterir. HTML yorumlanmaz. */
+/** Shows AI-written text as paragraphs and code blocks. HTML is not interpreted. */
 export function RichText({ text }: { text: string }) {
   return (
     <>

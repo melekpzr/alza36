@@ -2,11 +2,11 @@ export type SegmentState = 'right' | 'wrong' | 'done' | 'current' | 'todo'
 
 interface Props {
   segments: SegmentState[]
-  /** Ekran okuyucu için özet, ör. "5 sorudan 2 tanesi cevaplandı" */
+  /** Summary for screen readers, e.g. "2 of 5 questions answered" */
   label: string
 }
 
-/** Her parça bir soru: doğru, yanlış, cevaplandı (sonuç gizli), şimdiki ya da sırada. */
+/** Each segment is a question: right, wrong, answered (result hidden), current or upcoming. */
 export function ProgressStrip({ segments, label }: Props) {
   return (
     <ol className="progress" aria-label={label}>

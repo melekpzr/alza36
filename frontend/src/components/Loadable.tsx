@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Load } from '../hooks/useLoad'
+import { Fish } from './Fish'
+import { t } from '../i18n'
 
 interface Props<T> {
   state: Load<T>
@@ -9,11 +11,12 @@ interface Props<T> {
   children: (data: T) => ReactNode
 }
 
-/** Yükleniyor / hata / hazır durumlarının ortak görünümü. */
+/** Shared view of the loading / error / ready states. */
 export function Loadable<T>({ state, loadingText, errorTitle, onRetry, children }: Props<T>) {
   if (state.status === 'loading') {
     return (
-      <div className="state" aria-busy="true">
+      <div className="state waiting-state" aria-busy="true">
+        <Fish className="state-fish waiting-fish" />
         <p>{loadingText}</p>
       </div>
     )
@@ -24,7 +27,7 @@ export function Loadable<T>({ state, loadingText, errorTitle, onRetry, children 
         <h2>{errorTitle}</h2>
         <p>{state.message}</p>
         <button type="button" className="primary" onClick={onRetry}>
-          Tekrar dene
+          {t.common.retry}
         </button>
       </div>
     )

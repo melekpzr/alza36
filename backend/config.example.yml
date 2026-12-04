@@ -1,0 +1,17 @@
+# Template for local secrets. Copy it to backend/config/application.yml (git ignores that folder) and fill it in.
+# Spring Boot reads config/application.yml automatically when the backend is started from the backend/ directory.
+# Every value can also be given as an environment variable instead (shown next to each key).
+alza36:
+  session:
+    secret: change-me-to-a-random-string-of-32-chars-or-more   # ALZA36_SESSION_SECRET; not needed in the dev profile
+  auth:
+    google-client-id: 1234567890-abc.apps.googleusercontent.com   # GOOGLE_CLIENT_ID; leave out to turn Google sign-in off
+  push:
+    vapid-public-key: B...                 # ALZA36_VAPID_PUBLIC_KEY; a fresh key pair is logged on first startup
+    vapid-private-key: ...                 # ALZA36_VAPID_PRIVATE_KEY; keep it secret
+    subject: mailto:you@example.com        # ALZA36_VAPID_SUBJECT
+
+spring:
+  ai:
+    anthropic:
+      api-key: sk-ant-...                  # ANTHROPIC_API_KEY; also set ALZA36_CHAT_MODEL=anthropic to turn AI on
