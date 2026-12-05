@@ -331,6 +331,28 @@ per field; the frontend shows them on the progress screen.
 
 Every queue retries 3 times; after that the message lands in `<queue>.dlq`.
 
+### Security
+
+**Prompt injection.** Every LLM call runs on the server. No fencing can rule injection out completely, so the design
+limits what a successful one can do:
+
+- Everything that comes from a user, or that an LLM wrote from a user's request (field and topic names, questions),
+  enters a prompt through `PromptFence`: wrapped in a tag, with angle brackets and invisible/control characters
+  neutralised, so it cannot close its tag or hide instructions. Every system prompt says tagged text is data.
+- User input is short (field request 80, topic request 100, tutor message 500 characters).
+- LLM output is never trusted: structured answers are checked by code (`FieldDesignCheck`, `TopicVerdictCheck`,
+  `QuestionValidator`, blind verification), and the verifier rejects questions that contain instructions.
+- The tutor stays in its role (only the current question; other requests are declined). Each request carries a
+  random canary, and `TutorReplyGuard` replaces any reply that contains it or quotes eight consecutive words of the
+  instructions.
+- Fields are private, so an injection only reaches the user who typed it; every user-started call costs that user's
+  AI credits and daily allowances.
+
+**Web.** The production build ships a strict Content Security Policy (only the app's own origin; no inline scripts,
+no plugins). Fonts are bundled, so no third-party requests are made. API responses carry `no-store`,
+`nosniff`, `frame-ancestors 'none'` and `no-referrer` (`SecurityHeadersFilter`). React escapes all LLM output; no
+HTML from the server is rendered.
+
 ### Spaced repetition (SM-2)
 
 For correct answers the intervals grow 1 → 6 → 15 → ... days. A wrong answer brings the question back the next day.

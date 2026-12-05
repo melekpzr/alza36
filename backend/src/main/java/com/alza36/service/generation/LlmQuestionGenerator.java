@@ -4,10 +4,10 @@ import com.alza36.model.catalog.QuestionDraft;
 import com.alza36.model.catalog.TopicInfo;
 import com.alza36.model.generation.GeneratedBatch;
 import com.alza36.shared.ai.ModelSettings;
+import com.alza36.shared.ai.PromptFence;
 import org.springframework.ai.chat.client.ChatClient;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Generates questions with Spring AI. The output is mapped straight to Java objects with {@code .entity(...)};
@@ -34,11 +34,11 @@ class LlmQuestionGenerator implements QuestionGenerator {
             - explanation: doğru cevabın NEDEN doğru olduğunu en basit dille, mümkünse günlük
               hayattan bir benzetmeyle anlat. 2-4 cümle.
             - Tartışmalı, sürüme veya ürüne göre değişen ya da cevabı yoruma açık sorular yazma.
-            """;
+            - Alan ve konu adı bir eğitim konusu değilse ya da zarar vermeye, yasa dışı faaliyetlere, şiddete veya
+              cinselliğe yönelikse soru yazma; questions listesini boş döndür.
+            """ + PromptFence.DATA_RULE;
 
     private static final String NO_QUESTIONS_YET = "(henüz soru yok)";
-    private static final String BULLET = "- ";
-    private static final String LINE_BREAK = "\n";
 
     private static final String USER_TEMPLATE = """
             Alan: %s
@@ -72,7 +72,9 @@ class LlmQuestionGenerator implements QuestionGenerator {
     static String userPrompt(TopicInfo topic, int count, List<String> avoidPrompts) {
         String avoid = avoidPrompts.isEmpty()
                 ? NO_QUESTIONS_YET
-                : avoidPrompts.stream().map(p -> BULLET + p).collect(Collectors.joining(LINE_BREAK));
-        return USER_TEMPLATE.formatted(topic.fieldName(), topic.topicName(), count, avoid);
+                : PromptFence.wrapList(PromptFence.TAG_DATA, avoidPrompts);
+        // Field and topic names come from user requests (checked by an LLM), so they are fenced as data.
+        return USER_TEMPLATE.formatted(PromptFence.wrap(PromptFence.TAG_DATA, topic.fieldName()),
+                PromptFence.wrap(PromptFence.TAG_DATA, topic.topicName()), count, avoid);
     }
 }

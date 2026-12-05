@@ -13,6 +13,7 @@ public enum LogMessage {
     AI_USAGE_UNCHARGED("LLM call made outside a charged scope; recorded without a user (model {})"),
     AI_USAGE_NOT_RECORDED("Could not record AI usage (user {}, model {})"),
     AI_PRICE_MISSING("No price configured for model {}; charged at the highest configured price"),
+    TUTOR_REPLY_BLOCKED("Tutor reply blocked: it repeated its instructions or canary (question {})"),
     GENERATION_SKIPPED_NO_CREDITS("Generation skipped, the field owner has no AI credits left (user {}, topic {})"),
 
     // ---- Configuration ----
